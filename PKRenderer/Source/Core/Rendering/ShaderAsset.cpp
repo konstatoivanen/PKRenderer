@@ -9,108 +9,44 @@
 
 namespace PK
 {
-    void ShaderAsset::Map::AddKeyword(const NameID name, uint8_t directive, uint8_t value)
-    {
-        if (keywordCount == 0u)
-        {
-            memset(buckets, 255, sizeof(buckets));
-        }
-
-        static_assert(MAX_KEYWORDS == 256u, "8 bit buckets dont work with more than 256 elements.");
-
-        // Assumes unique keywords. Doesnt handle duplicates
-        auto bucketIndex = name.identifier % MAX_KEYWORDS;
-        auto valueIndex = buckets[bucketIndex];
-
-        if (valueIndex < 255u)
-        {
-            offsets[keywordCount] = valueIndex;
-        }
-
-        keywordValues[keywordCount] = (value & 0xFu) | (directive << 4u);
-        keywords[keywordCount] = name;
-        offsets[keywordCount] = (uint8_t)keywordCount;
-        buckets[bucketIndex] = (uint8_t)keywordCount;
-        keywordCount++;
-    }
-
-    int32_t ShaderAsset::Map::GetKeywordIndex(NameID name) const
-    {
-        if (keywordCount == 0)
-        {
-            return -1;
-        }
-
-        auto index = buckets[name.identifier % MAX_KEYWORDS];
-
-        while (keywords[index] != name && offsets[index] != index)
-        {
-            index = offsets[index];
-        }
-
-        return keywords[index] == name ? index : -1;
-    }
-
-    bool ShaderAsset::Map::SupportsKeywords(const NameID* names, const uint32_t count) const
+    template<typename T>
+    static bool TryFindIndex(const T* data, uint32_t count, T key, uint32_t& outIndex)
     {
         for (auto i = 0u; i < count; ++i)
         {
-            if (!SupportsKeyword(names[i]))
+            if (data[i] == key)
             {
-                return false;
+                outIndex = i;
+                return true;
             }
         }
 
-        return true;
+        outIndex = 0u;
+        return false;
     }
 
-    uint32_t ShaderAsset::Map::GetIndex(const NameID* names, size_t count) const
+    void ShaderSelector::SetDirective(NameID name, int16_t value)
     {
-        uint8_t flags[MAX_DIRECTIVES]{};
+        auto index = 0u;
 
-        for (auto i = 0u; i < count; ++i)
+        if (TryFindIndex(names, count, name, index))
         {
-            auto index = GetKeywordIndex(names[i]);
-
-            if (index != -1)
-            {
-                auto value = keywordValues[index];
-                flags[value >> 4] = value & 0xF;
-            }
+            values[index] = value;
+            return;
         }
 
-        return GetIndex(flags);
+        PK_DEBUG_FATAL_ASSERT(count < MAX_DIRECTIVES, "ShaderSelector directive count exceeds MAX_DIRECTIVES (%u)!", MAX_DIRECTIVES);
+
+        names[count] = name;
+        values[count++] = value;
     }
 
-    uint32_t ShaderAsset::Map::GetIndex(const PropertyBlock* nameblock) const
+    void ShaderSelector::Clear()
     {
-        uint8_t flags[MAX_DIRECTIVES]{};
-
-        for (auto i = 0u; i < keywordCount; ++i)
-        {
-            bool enabled;
-            if (nameblock->TryGet(keywords[i], enabled) && enabled)
-            {
-                auto value = keywordValues[i];
-                flags[value >> 4] = value & 0xF;
-            }
-        }
-
-        return GetIndex(flags);
+        pass = 0u;
+        count = 0u;
+        block = nullptr;
     }
-
-    uint32_t ShaderAsset::Map::GetIndex(const uint8_t* flags) const
-    {
-        auto idx = 0u;
-
-        for (auto i = 0u; i < directivecount; ++i)
-        {
-            idx += directives[i] * flags[i];
-        }
-
-        return idx;
-    }
-
 
     ShaderAsset::ShaderAsset(const char* filepath)
     {
@@ -118,91 +54,202 @@ namespace PK
 
         PKAssets::PKAsset asset{};
         PK_FATAL_ASSERT(PKAssets::OpenAsset(filepath, &asset) == 0, "Failed to open asset at path: %s", filepath);
-        PK_FATAL_ASSERT(asset.header->type == PKAssets::PKAssetType::Shader, "Trying to read a shader from a non shader file!")
+        PK_FATAL_ASSERT(asset.header->type == PKAssets::PKAssetType::Shader, "Trying to read a shader from a non shader file!");
 
         auto shader = PKAssets::ReadAsShader(&asset);
         auto base = asset.rawData;
-
-        if (shader->variantcount == 0)
-        {
-            PK_FATAL_ASSERT(shader->variantcount > 0, "Trying to read a shader with 0 variants!");
-        }
-
-        m_attributes.blending.srcColorFactor = shader->attributes.blendSrcFactorColor;
-        m_attributes.blending.dstColorFactor = shader->attributes.blendDstFactorColor;
-        m_attributes.blending.srcAlphaFactor = shader->attributes.blendSrcFactorAlpha;
-        m_attributes.blending.dstAlphaFactor = shader->attributes.blendDstFactorAlpha;
-        m_attributes.blending.colorOp = shader->attributes.blendOpColor;
-        m_attributes.blending.alphaOp = shader->attributes.blendOpAlpha;
-        m_attributes.blending.colorMask = (ColorMask)shader->attributes.colorMask;
-        m_attributes.depthStencil.depthCompareOp = shader->attributes.ztest;
-        m_attributes.depthStencil.depthWriteEnable = shader->attributes.zwrite;
-        m_attributes.rasterization.cullMode = shader->attributes.cull;
-        m_attributes.rasterization.rasterMode = shader->attributes.rasterMode;
-        m_attributes.rasterization.overEstimation = shader->attributes.overEstimation;
-        m_attributes.rasterization.depthBiasConstantFactor = shader->attributes.zoffsets[0];
-        m_attributes.rasterization.depthBiasClamp = shader->attributes.zoffsets[1];
-        m_attributes.rasterization.depthBiasSlopeFactor = shader->attributes.zoffsets[2];
-        m_attributes.rasterization.depthBiasEnable = shader->attributes.zoffsets[0] != 0.0f ||
-            shader->attributes.zoffsets[1] != 0.0f ||
-            shader->attributes.zoffsets[2] != 0.0f;
-
-        m_map.variantcount = shader->variantcount;
-        m_map.directivecount = 0u;
-
-        auto pKeywords = shader->keywords.Get(base);
-
-        for (auto i = 0u; i < shader->keywordCount; ++i)
-        {
-            auto pKeyword = pKeywords + i;
-            m_map.directives[pKeyword->directive] = (uint8_t)pKeyword->offset;
-            m_map.AddKeyword(pKeyword->name, pKeyword->directive, pKeyword->value);
-            m_map.directivecount = pKeyword->directive + 1u;
-        }
-
-        if (shader->materialPropertyCount > 0)
-        {
-            m_materialPropertyLayout.ClearFast();
-            m_materialPropertyLayout.Reserve(shader->materialPropertyCount + 1u);
-
-            auto pMaterialProperties = shader->materialProperties.Get(base);
-
-            for (auto i = 0u; i < shader->materialPropertyCount; ++i)
-            {
-                auto& prop = pMaterialProperties[i];
-                m_materialPropertyLayout.Add({ prop.type, prop.name });
-            }
-
-            m_materialPropertyLayout.CalculateOffsetsAndStride();
-        }
-
-        auto pVariants = shader->variants.Get(base);
         auto fileName = String::ToFilePathStem<64>(filepath);
 
-        m_shaders.Reserve(shader->variantcount, false);
+        m_passCount = shader->passCount;
+        m_attributes.Reserve(shader->passCount, false);
+        m_shaders.Reserve(shader->variantCount, false);
 
-        for (auto i = 0u; i < shader->variantcount; ++i)
+        const auto* pPasses = shader->passes.Get(base);
+        const auto* pVariants = shader->variants.Get(base);
+        const auto* pDirectives = shader->directives.Get(base);
+        const auto* pStructs = shader->structs.Get(base);
+
+        for (auto passIndex = 0u; passIndex < shader->passCount; ++passIndex)
         {
-            m_shaders[i] = RHI::CreateShader(base, pVariants + i, FixedString128("%s%u", fileName, i));
+            auto* pPass = pPasses + passIndex;
+
+            m_attributes[passIndex] = {};
+            m_attributes[passIndex].blending.srcColorFactor = pPass->attributes.blendSrcFactorColor;
+            m_attributes[passIndex].blending.dstColorFactor = pPass->attributes.blendDstFactorColor;
+            m_attributes[passIndex].blending.srcAlphaFactor = pPass->attributes.blendSrcFactorAlpha;
+            m_attributes[passIndex].blending.dstAlphaFactor = pPass->attributes.blendDstFactorAlpha;
+            m_attributes[passIndex].blending.colorOp = pPass->attributes.blendOpColor;
+            m_attributes[passIndex].blending.alphaOp = pPass->attributes.blendOpAlpha;
+            m_attributes[passIndex].blending.colorMask = (ColorMask)pPass->attributes.colorMask;
+            m_attributes[passIndex].depthStencil.depthCompareOp = pPass->attributes.ztest;
+            m_attributes[passIndex].depthStencil.depthWriteEnable = pPass->attributes.zwrite;
+            m_attributes[passIndex].rasterization.cullMode = pPass->attributes.cull;
+            m_attributes[passIndex].rasterization.rasterMode = pPass->attributes.rasterMode;
+            m_attributes[passIndex].rasterization.overEstimation = pPass->attributes.overEstimation;
+            m_attributes[passIndex].rasterization.depthBiasConstantFactor = pPass->attributes.zoffsets[0];
+            m_attributes[passIndex].rasterization.depthBiasClamp = pPass->attributes.zoffsets[1];
+            m_attributes[passIndex].rasterization.depthBiasSlopeFactor = pPass->attributes.zoffsets[2];
+            m_attributes[passIndex].rasterization.depthBiasEnable =
+                pPass->attributes.zoffsets[0] != 0.0f ||
+                pPass->attributes.zoffsets[1] != 0.0f ||
+                pPass->attributes.zoffsets[2] != 0.0f;
+
+            m_passes[passIndex] = 0u;
+            m_passes[passIndex] |= pPass->variantOffset & 0xFFFu;
+            m_passes[passIndex] |= ((pPass->variantCount - 1u) & 0xFFu) << 12u;
+            m_passes[passIndex] |= (pPass->directiveOffset & 0xFFu) << 20u;
+            m_passes[passIndex] |= (pPass->directiveCount & 0xFu) << 28u;
+            m_passNames[passIndex] = pPass->name;
         }
 
+        for (auto directiveIndex = 0u; directiveIndex < shader->directiveCount; ++directiveIndex)
+        {
+            const auto* pDirective = pDirectives + directiveIndex;
+            m_directives[directiveIndex] = 0u;
+            m_directives[directiveIndex] |= pDirective->valueOffset & 0xFFFFu;
+            m_directives[directiveIndex] |= (pDirective->valueCount & 0xFFu) << 16u;
+            m_directives[directiveIndex] |= (pDirective->stride & 0xFFu) << 24u;
+            m_directiveNames[directiveIndex] = pDirective->name;
+        }
+
+        if (shader->directiveValueCount > 0u)
+        {
+            memcpy(m_directiveValues, shader->directiveValues.Get(base), sizeof(int16_t) * shader->directiveValueCount);
+        }
+
+        if (shader->structCount > 0u)
+        {
+            m_structs.Resize(shader->structCount);
+
+            for (auto i = 0u; i < shader->structCount; ++i)
+            {
+                auto* pStruct = pStructs + i;
+                auto* pFields = pStruct->fields.Get(base);
+
+                m_structs[i].first = pStruct->name;
+                m_structs[i].second.ClearFast();
+                m_structs[i].second.Reserve(pStruct->fieldCount + 1u);
+
+                for (auto j = 0u; j < pStruct->fieldCount; ++j)
+                {
+                    m_structs[i].second.Add({ pFields[j].type, pFields[j].name, pFields[j].count });
+                }
+
+                m_structs[i].second.CalculateOffsetsAndStride();
+            }
+        }
+
+        for (auto i = 0u; i < shader->variantCount; ++i)
+        {
+            const auto* pVariant = pVariants + i;
+            const auto* pPass = pPasses + pVariant->passIndex;
+            m_shaders[i] = RHI::CreateShader(base, pVariant, FixedString128("%s.%s%u", fileName.c_str(), pPass->name, i - pPass->variantOffset));
+        }
+        
         PKAssets::CloseAsset(&asset);
+    }
+
+    bool ShaderAsset::TryGetPassIndex(NameID pass, uint32_t& outPassIndex) const
+    {
+        if (pass == 0u)
+        {
+            outPassIndex = 0u;
+            return true;
+        }
+
+        return TryFindIndex(m_passNames, m_passCount, pass, outPassIndex);
+    }
+
+    bool ShaderAsset::TryGetRHIIndex(const ShaderSelector& selector, uint32_t& outIndex) const
+    {
+        auto passIndex = 0u;
+        auto isValid = TryGetPassIndex(selector.pass, passIndex);
+
+        outIndex = 0u;
+
+        if (isValid)
+        {
+            const auto pass = m_passes[passIndex];
+            const auto directiveOffset = (pass >> 20u) & 0xFFu;
+            const auto directiveCount = pass >> 28u;
+            auto explicitCount = selector.count;
+
+            outIndex = pass & 0xFFFu;
+
+            for (auto i = directiveOffset; i < directiveOffset + directiveCount; ++i)
+            {
+                const auto name = m_directiveNames[i];
+
+                auto valueIndex = 0u;
+                auto explicitIndex = 0u;
+                auto directiveValue = (int16_t)0;
+
+                if (TryFindIndex(selector.names, selector.count, name, explicitIndex))
+                {
+                    directiveValue = selector.values[explicitIndex];
+                    explicitCount--;
+                }
+                else if (!selector.block || !selector.block->TryGet(name, directiveValue))
+                {
+                    continue;
+                }
+
+                const auto dir = m_directives[i];
+                const auto valOffset = dir & 0xFFFFu;
+                const auto valCount = (dir >> 16u) & 0xFFu;
+                const auto stride = dir >> 24u;
+                
+                isValid &= TryFindIndex(m_directiveValues + valOffset, valCount, directiveValue, valueIndex);
+
+                outIndex += valueIndex * stride;
+            }
+
+            isValid &= !explicitCount;
+        }
+
+        return isValid;
+    }
+
+    uint32_t ShaderAsset::GetPassIndex(NameID pass) const
+    {
+        auto index = 0u;
+        PK_DEBUG_WARNING_ASSERT(TryGetPassIndex(pass, index), "Shader '%s' does not support pass '%s'!", GetFileName(), pass.c_str());
+        return index;
+    }
+
+    uint32_t ShaderAsset::GetRHIIndex(const ShaderSelector& selector) const
+    {
+        auto index = 0u;
+        PK_DEBUG_WARNING_ASSERT(TryGetRHIIndex(selector, index), "Shader '%s' failed to resolve pass '%s'!", GetFileName(), selector.pass.c_str());
+        return index;
+    }
+
+    const ShaderPropertyLayout* ShaderAsset::GetStructLayout(NameID name) const
+    {
+        for (auto i = 0u; i < m_structs.GetCount(); ++i)
+        {
+            if (m_structs[i].first == name)
+            {
+                return &m_structs[i].second;
+            }
+        }
+
+        return nullptr;
     }
 
     const char* ShaderAsset::GetMetaInfo() const
     {
-        static FixedString1024 meta;
+        static FixedString<2048> meta;
         meta.Clear();
         meta.Append("Asset Metadata: \n");
         meta.Append("   Type: Shader\n");
-        meta.Append("   Name: ");
         meta.AppendFormat("   Name: %s \n", GetFileName());
 
-        if (m_materialPropertyLayout.GetCount() > 0)
+        for (auto i = 0u; i < m_structs.GetCount(); ++i)
         {
-            meta.Append("\nMaterial Properties:\n");
+            meta.AppendFormat("\nStruct %s:\n", m_structs[i].first.c_str());
 
-            for (const auto& prop : m_materialPropertyLayout)
+            for (const auto& prop : m_structs[i].second)
             {
                 meta.AppendFormat("   %s,%s,%u,%u\n", prop.name.c_str(), String::To(prop.format), prop.count, prop.offset);
             }
@@ -210,56 +257,48 @@ namespace PK
 
         meta.Append("\nVariants:\n");
 
-        NameID keywordlist[Map::MAX_DIRECTIVES][PKAssets::PK_ASSET_MAX_SHADER_DIRECTIVE_SIZE]{};
-        uint32_t directiveSizes[Map::MAX_DIRECTIVES]{};
-
-        for (auto i = 0u; i < m_map.keywordCount; ++i)
+        for (auto p = 0u; p < m_passCount; ++p)
         {
-            const auto& keyword = m_map.keywords[i].c_str();
-            auto value = m_map.keywordValues[i];
-            auto index0 = (value >> 4u) & 0xFu;
-            auto index1 = value & 0xFu;
-            keywordlist[index0][index1] = keyword;
-            directiveSizes[index0] = index1 + 1u;
-        }
+            const auto pass = m_passes[p];
+            const auto offset = pass & 0xFFFu;
+            const auto count = ((pass >> 12u) & 0xFFu) + 1u;
+            const auto directiveOffset = (pass >> 20u) & 0xFFu;
+            const auto directiveCount = (pass >> 28u) & 0xFu;
 
-        for (auto j = 0u; j < m_map.variantcount; ++j)
-        {
-            auto index = j;
-            meta.AppendFormat("   Variant: %u\n", j);
-            meta.Append("       Keywords:");
+            meta.AppendFormat("\nPass: %s\n", m_passNames[p].c_str());
 
-            for (auto i = 0u; i < m_map.directivecount; ++i)
+            for (auto j = 0u; j < count; ++j)
             {
-                auto& declares = keywordlist[i];
-                auto& keyword = declares[index % directiveSizes[i]];
+                meta.AppendFormat("   Variant: %u\n", offset + j);
+                meta.Append("       Directives:");
 
-                if (keyword != 0u)
+                for (auto d = directiveOffset; d < directiveOffset + directiveCount; ++d)
                 {
-                    meta.Append(keyword.c_str());
-                    meta.Append(' ');
+                    const auto directive = m_directives[d];
+                    const auto valueCount = (directive >> 16u) & 0xFFu;
+                    const auto stride = (directive >> 24u) & 0xFFu;
+                    const auto valueIndex = (directive & 0xFFFFu) + (j / stride) % valueCount;
+                    meta.AppendFormat(" %s=%i", m_directiveNames[d].c_str(), (int32_t)m_directiveValues[valueIndex]);
                 }
 
-                index /= directiveSizes[i];
-            }
+                meta.Append('\n');
 
-            meta.Append('\n');
+                const auto* shader = m_shaders[offset + j].get();
 
-            const auto& shader = m_shaders[j].get();
+                meta.Append("       Vertex Attributes:\n");
 
-            meta.Append("       Vertex Attributes:\n");
+                for (const auto& element : shader->GetVertexLayout())
+                {
+                    meta.AppendFormat("         %s, %u, %u\n", element.name.c_str(), element.location, (uint32_t)element.format);
+                }
 
-            for (const auto& element : shader->GetVertexLayout())
-            {
-                meta.AppendFormat("         %s, %u, %u\n", element.name.c_str(), element.location, (uint32_t)element.format);
-            }
+                meta.Append("       Parameters:\n");
 
-            meta.Append("       Parameters:\n");
-
-            for (const auto& element : shader->GetParameterLayout())
-            {
-                auto type = ReflectEnum<Uniform>::ToString(element.type);
-                meta.AppendFormat("         %s:%s, %u, %u\n", type, element.name.c_str(), element.offset, element.count);
+                for (const auto& element : shader->GetParameterLayout())
+                {
+                    auto type = ReflectEnum<Uniform>::ToString(element.type);
+                    meta.AppendFormat("         %s:%s, %u, %u\n", type, element.name.c_str(), element.offset, element.count);
+                }
             }
         }
 

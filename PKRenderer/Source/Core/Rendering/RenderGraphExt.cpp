@@ -22,14 +22,12 @@ namespace PK
 
     void RenderGraphExt::SetFixedStateAttributes(const FixedFunctionShaderAttributes* attribs)
     {
-        if (attribs == nullptr)
+        if (attribs)
         {
-            return;
+            graph->SetBlending(attribs->blending);
+            graph->SetDepthStencil(attribs->depthStencil);
+            graph->SetRasterization(attribs->rasterization);
         }
-
-        graph->SetBlending(attribs->blending);
-        graph->SetDepthStencil(attribs->depthStencil);
-        graph->SetRasterization(attribs->rasterization);
     }
 
     void RenderGraphExt::SetShaderBindingTable(ShaderBindingTable* bindingTable)
@@ -53,19 +51,23 @@ namespace PK
             bindingTable->tableInfo.handleSizeAligned);
     }
 
-    void RenderGraphExt::SetShader(const ShaderAsset* shader, int32_t variantIndex)
+    void RenderGraphExt::SetShader(const ShaderAsset* shader, ShaderSelector* pSelector)
     {
-        if (variantIndex == -1)
+        ShaderSelector selector{};
+
+        if (pSelector)
         {
-            variantIndex = shader->GetRHIIndex(graph->GetResourceState());
+            selector = *pSelector;
         }
 
-        auto pVariant = shader->GetRHI(variantIndex);
-        auto& fixedAttrib = shader->GetFixedFunctionAttributes();
+        selector.SetBlock(graph->GetResourceState());
+
+        auto pVariant = shader->GetRHI(selector);
 
         // No need to assign raster params for a non graphics pipeline
         if (pVariant->IsGraphics())
         {
+            auto& fixedAttrib = shader->GetFixedFunctionAttributes(selector.pass);
             SetFixedStateAttributes(&fixedAttrib);
         }
 
@@ -112,39 +114,33 @@ namespace PK
         graph->SetVertexStreams(layout.GetData(), (uint32_t)layout.GetCount());
     }
 
-    void RenderGraphExt::Blit(const ShaderAsset* shader, int32_t variantIndex)
+    void RenderGraphExt::Blit(const ShaderAsset* shader, ShaderSelector* pSelector)
     {
-        SetShader(shader, variantIndex);
+        SetShader(shader, pSelector);
         graph->Draw(3, 1, 0, 0);
     }
 
-    void RenderGraphExt::Blit(const ShaderAsset* shader, uint32_t instanceCount, uint32_t firstInstance, int32_t variantIndex)
+    void RenderGraphExt::Blit(const ShaderAsset* shader, uint32_t instanceCount, uint32_t firstInstance, ShaderSelector* pSelector)
     {
-        SetShader(shader, variantIndex);
+        SetShader(shader, pSelector);
         graph->Draw(3, instanceCount, 0u, firstInstance);
     }
 
-    void RenderGraphExt::Dispatch(QueueType queue, const ShaderAsset* shader, uint3 dimensions)
+    void RenderGraphExt::Dispatch(QueueType queue, const ShaderAsset* shader, uint3 dimensions, ShaderSelector* pSelector)
     {
-        SetShader(shader);
+        SetShader(shader, pSelector);
         graph->Dispatch(queue, dimensions);
     }
 
     void RenderGraphExt::Dispatch(QueueType queue, const ShaderAsset* shader, uint32_t variantIndex, uint3 dimensions)
     {
-        SetShader(shader, variantIndex);
+        graph->SetShader(shader->GetRHI(variantIndex));
         graph->Dispatch(queue, dimensions);
     }
 
-    void RenderGraphExt::DispatchRays(QueueType queue, const ShaderAsset* shader, uint3 dimensions)
+    void RenderGraphExt::DispatchRays(QueueType queue, const ShaderAsset* shader, uint3 dimensions, ShaderSelector* pSelector)
     {
-        SetShader(shader);
-        graph->DispatchRays(queue, dimensions);
-    }
-
-    void RenderGraphExt::DispatchRays(QueueType queue, const ShaderAsset* shader, uint32_t variantIndex, uint3 dimensions)
-    {
-        SetShader(shader, variantIndex);
+        SetShader(shader, pSelector);
         graph->DispatchRays(queue, dimensions);
     }
 
@@ -224,14 +220,14 @@ namespace PK
         DrawMesh(mesh, submesh, 1u, 0u);
     }
 
-    void RenderGraphExt::DrawMesh(const IMesh* mesh, int32_t submesh, const ShaderAsset* shader, int32_t variantIndex)
+    void RenderGraphExt::DrawMesh(const IMesh* mesh, int32_t submesh, const ShaderAsset* shader, ShaderSelector* pSelector)
     {
-        DrawMesh(mesh, submesh, shader, 1u, 0u, variantIndex);
+        DrawMesh(mesh, submesh, shader, 1u, 0u, pSelector);
     }
 
-    void RenderGraphExt::DrawMesh(const IMesh* mesh, int32_t submesh, const ShaderAsset* shader, uint32_t instanceCount, uint32_t firstInstance, int32_t variantIndex)
+    void RenderGraphExt::DrawMesh(const IMesh* mesh, int32_t submesh, const ShaderAsset* shader, uint32_t instanceCount, uint32_t firstInstance, ShaderSelector* pSelector)
     {
-        SetShader(shader, variantIndex);
+        SetShader(shader, pSelector);
         DrawMesh(mesh, submesh, instanceCount, firstInstance);
     }
 

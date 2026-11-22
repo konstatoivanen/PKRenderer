@@ -1,5 +1,5 @@
 
-#pragma pk_program Compute HierarchicalDepthCs
+#pragma pk_program pass_any Compute HierarchicalDepthCs
 
 #include "includes/GBuffers.glsl"
 

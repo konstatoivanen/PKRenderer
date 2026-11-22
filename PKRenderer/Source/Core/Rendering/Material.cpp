@@ -154,21 +154,13 @@ namespace PK
         Memory::Free(fileData);
     }
 
-    size_t Material::GetPropertyStride() const { return m_shader->GetMaterialPropertyLayout().GetStridePadded(); }
-
-    bool Material::SupportsKeyword(const NameID keyword) const 
-    {
-        auto prop = m_shader->GetMaterialPropertyLayout().TryGetElement(keyword);
-        return prop && prop->format == Uniform::Keyword;
-    }
+    size_t Material::GetPropertyStride() const { return m_shaderLayout->GetStridePadded(); }
 
     void Material::CopyTo(char* dst) const
     {
-        auto& layout = m_shader->GetMaterialPropertyLayout();
+        memcpy(dst, m_propertyBuffer.GetData(), m_shaderLayout->GetStride());
 
-        memcpy(dst, m_propertyBuffer.GetData(), layout.GetStride());
-
-        for (const auto& element : layout)
+        for (const auto& element : *m_shaderLayout)
         {
             switch (element.format)
             {
@@ -185,18 +177,22 @@ namespace PK
 
     void Material::ReservePropertyBuffer()
     {
-        PK_FATAL_ASSERT(m_shader->SupportsMaterials(), "Shader is doesn't support materials!");
-
         EndWrite();
 
-        auto& layout = m_shader->GetMaterialPropertyLayout();
-        m_propertyBuffer.Reserve(layout.GetStrideMaterial(), false);
+        if (!m_shaderLayout)
+        {
+            // @TODO Pad hard coded name here. should let application decide.
+            m_shaderLayout = m_shader->GetStructLayout("PKMaterialProperties");
+            PK_FATAL_ASSERT(m_shaderLayout, "Material shader (%s) doesn't export material properties.", m_shader->GetFileName());
+        }
 
-        BeginWrite(&layout, m_propertyBuffer.GetData());
+        m_propertyBuffer.Reserve(m_shaderLayout->GetStrideMaterial(), false);
+
+        BeginWrite(m_shaderLayout, m_propertyBuffer.GetData());
 
         auto builtIns = RHI::GetBuiltInResources();
 
-        for (const auto& element : m_shader->GetMaterialPropertyLayout())
+        for (const auto& element : *m_shaderLayout)
         {
             switch (element.format)
             {

@@ -1,10 +1,10 @@
 
-#pragma pk_blend_color Add SrcAlpha OneMinusSrcAlpha
-#pragma pk_ztest Off
-#pragma pk_zwrite False
-#pragma pk_cull Off
-#pragma pk_program Vertex MainVs
-#pragma pk_program Fragment MainFs
+#pragma pk_blend_color pass_any Add SrcAlpha OneMinusSrcAlpha
+#pragma pk_ztest pass_any Off
+#pragma pk_zwrite pass_any False
+#pragma pk_cull pass_any Off
+#pragma pk_program pass_any Vertex MainVs
+#pragma pk_program pass_any Fragment MainFs
 
 #include "includes/Common.glsl"
 #include "includes/GBuffers.glsl"

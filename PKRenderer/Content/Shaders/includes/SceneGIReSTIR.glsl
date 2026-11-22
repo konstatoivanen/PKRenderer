@@ -28,7 +28,7 @@ struct Reservoir
 #define RESTIR_MAX_M 20
 #define RESTIR_SEED_STRIDE (RESTIR_SAMPLES_SPATIAL + 1)
 
-#if defined(PK_GI_CHECKERBOARD_TRACE)
+#if PK_GI_CHECKERBOARD_TRACE
     // Approximate bias due to checkerboard pattern
     // @TODO calculate this correctly
     #define RESTIR_TEXEL_BIAS float2(0.2f, 0.07f)

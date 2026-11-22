@@ -31,7 +31,6 @@ namespace PK
         constexpr ShaderAsset* GetShaderShadow() const { return m_shaderShadow; }
 
         size_t GetPropertyStride() const;
-        bool SupportsKeyword(const NameID keyword) const;
         void CopyTo(char* dst) const;
 
     private:
@@ -39,6 +38,7 @@ namespace PK
 
         ShaderAsset* m_shader = nullptr;
         ShaderAsset* m_shaderShadow = nullptr;
+        const ShaderPropertyLayout* m_shaderLayout = nullptr;
         InlineArray<uint8_t, INLINE_SIZE> m_propertyBuffer;
     };
 

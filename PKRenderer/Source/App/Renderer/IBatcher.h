@@ -19,9 +19,6 @@ namespace PK::App
             uint32_t userdata,
             uint16_t sortDepth) = 0;
 
-        virtual bool RenderGroup(RenderGraphExt graph,
-            uint32_t group,
-            FixedFunctionShaderAttributes* overrideAttributes = nullptr,
-            uint32_t requireKeyword = 0u) = 0;
+        virtual void RenderGroup(RenderGraphExt graph, uint32_t group, ShaderSelector* pSelector = nullptr) = 0;
     };
 }

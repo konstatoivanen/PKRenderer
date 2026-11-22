@@ -1,7 +1,6 @@
 
-#pragma pk_multi_compile PASS_HISTOGRAM PASS_AVG
-#pragma pk_program Compute HistogramCs PASS_HISTOGRAM
-#pragma pk_program Compute AverageCs PASS_AVG
+#pragma pk_program PASS_HISTOGRAM Compute HistogramCs
+#pragma pk_program PASS_AVG Compute AverageCs
 
 #include "includes/Common.glsl"
 #include "includes/PostFXResources.glsl"

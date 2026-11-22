@@ -1,11 +1,22 @@
 
-#pragma pk_cull Back
-#pragma pk_ztest Greater
-#pragma pk_zwrite True
-#pragma pk_enable_instancing
-#pragma pk_disable_fragment_instancing
-#pragma pk_multi_compile PK_LIGHT_PASS_DIRECTIONAL PK_LIGHT_PASS_SPOT PK_LIGHT_PASS_POINT
-#pragma pk_program Fragment MainFs
+#pragma pk_program pass_any Fragment MainFs
+#pragma pk_multi_compile pass_any PK_LIGHT_TYPE 0 1 2
+#pragma pk_cull pass_any Back
+#pragma pk_ztest pass_any Greater
+#pragma pk_zwrite pass_any True
+
+#define PK_LIGHT_TYPE_DIRECTIONAL 0
+#define PK_LIGHT_TYPE_SPOT 1
+#define PK_LIGHT_TYPE_POINT 2
+
+// Higher error threshold for shadows as accuracy is not that important.
+#define PK_MESHLET_LOD_SCALE 6.0f
+#define PK_MESHLET_USE_FUNC_CULL 1
+#define PK_MESHLET_USE_FUNC_TRIANGLE 1
+#define PK_MESHLET_USE_FUNC_TASKLET 1
+#define PK_MESHLET_EXTRA_PAYLOAD_DATA LightPayload
+#define PK_MESHLET_VERTEX_USER_DATA ShadowVertexUserData
+#define PK_INSTANCING_NO_FRAGMENT 1
 
 struct LightPayload
 {
@@ -16,23 +27,14 @@ struct LightPayload
     uint layer;
 };
 
-// Higher error threshold for shadows as accuracy is not that important.
-#define PK_MESHLET_LOD_SCALE 6.0f
-#define PK_MESHLET_USE_FUNC_CULL 1
-#define PK_MESHLET_USE_FUNC_TRIANGLE 1
-#define PK_MESHLET_USE_FUNC_TASKLET 1
-#define PK_MESHLET_EXTRA_PAYLOAD_DATA LightPayload
-
 struct ShadowVertexUserData
 {
-#if defined(PK_LIGHT_PASS_DIRECTIONAL)
+#if PK_LIGHT_TYPE == PK_LIGHT_TYPE_DIRECTIONAL
     float vs_DEPTH : TEXCOORD0;
 #else
     float3 vs_DEPTH : TEXCOORD0;
 #endif
 };
-
-#define PK_MESHLET_VERTEX_USER_DATA ShadowVertexUserData
 
 #include "includes/LightResources.glsl"
 #include "includes/Meshlets.glsl"
@@ -69,9 +71,9 @@ void PK_MESHLET_FUNC_TASKLET(inout PKMeshTaskPayload payload)
 
     float4x4 light_matrix;
 
-    #if defined(PK_LIGHT_PASS_DIRECTIONAL)
+    #if PK_LIGHT_TYPE == PK_LIGHT_TYPE_DIRECTIONAL
         light_matrix = pk_LightMatrices[light.index_shadow + layer];
-    #elif defined(PK_LIGHT_PASS_SPOT)
+    #elif PK_LIGHT_TYPE == PK_LIGHT_TYPE_SPOT
         light_matrix = pk_LightMatrices[light.index_shadow];
     #endif
 
@@ -80,9 +82,9 @@ void PK_MESHLET_FUNC_TASKLET(inout PKMeshTaskPayload payload)
 
 bool PK_MESHLET_FUNC_CULL(PKMeshTaskPayload payload, const PKMeshlet meshlet)
 {
-    #if defined(PK_LIGHT_PASS_DIRECTIONAL)
+    #if PK_LIGHT_TYPE == PK_LIGHT_TYPE_DIRECTIONAL
         return Meshlet_Cull_Cone_Directional(meshlet, payload.extra.light_position) && Meshlet_Cull_Frustum_Ortho(meshlet, payload.extra.light_matrix);
-    #elif defined(PK_LIGHT_PASS_SPOT)
+    #elif PK_LIGHT_TYPE == PK_LIGHT_TYPE_SPOT
         return Meshlet_Cull_Cone(meshlet, payload.extra.light_position) && Meshlet_Cull_Frustum_Perspective(meshlet, payload.extra.light_matrix);
     #else
         return Meshlet_Cull_Cone(meshlet, payload.extra.light_position) && Meshlet_Cull_Sphere(meshlet, payload.extra.light_position, payload.extra.light_radius);
@@ -98,14 +100,14 @@ void PK_MESHLET_FUNC_VERTEX(uint vertex_index, PKMeshTaskPayload payload, PKVert
 {
     const float3 world_pos = ObjectToWorldPos(vertex.position);
 
-    #if defined(PK_LIGHT_PASS_DIRECTIONAL)
+    #if PK_LIGHT_TYPE == PK_LIGHT_TYPE_DIRECTIONAL
         outVaryings.sv_Position = payload.extra.light_matrix * float4(world_pos, 1.0f);
         // Depth test uses reverse z for precision reasons. revert range for actual distance.
         outVaryings.userdata.vs_DEPTH = dot(payload.extra.light_position, world_pos) + payload.extra.light_radius;
-    #elif defined(PK_LIGHT_PASS_SPOT)
+    #elif PK_LIGHT_TYPE == PK_LIGHT_TYPE_SPOT
         outVaryings.sv_Position = payload.extra.light_matrix * float4(world_pos, 1.0f);
         outVaryings.userdata.vs_DEPTH = world_pos - payload.extra.light_position;
-    #elif defined(PK_LIGHT_PASS_POINT)
+    #elif PK_LIGHT_TYPE == PK_LIGHT_TYPE_POINT
         const float3 vs_depth = world_pos - payload.extra.light_position;
         outVaryings.sv_Position = GetCubeClipPos(vs_depth, payload.extra.light_znear, payload.extra.light_radius, payload.extra.layer % 6);
         outVaryings.userdata.vs_DEPTH = vs_depth;
@@ -115,7 +117,7 @@ void PK_MESHLET_FUNC_VERTEX(uint vertex_index, PKMeshTaskPayload payload, PKVert
 [earlydepthstencil]
 float MainFs(PKMeshletVertexVaryings vout) : SV_Target0
 {
-    #if defined(PK_LIGHT_PASS_DIRECTIONAL)
+    #if PK_LIGHT_TYPE == PK_LIGHT_TYPE_DIRECTIONAL
         return vout.userdata.vs_DEPTH;
     #else
         return length(vout.userdata.vs_DEPTH.xyz);

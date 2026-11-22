@@ -1,10 +1,12 @@
 
-#pragma pk_program Compute CompressBC6HCs
+#pragma pk_program pass_any Compute CompressBC6HCs
 
 #include "includes/Common.glsl"
 
 uniform Texture2D<float3> pk_Texture;
 uniform RWTexture2D<uint4> pk_Image;
+
+#define QUALITY 1
 
 // Whether to use P2 modes (4 endpoints) for compression. Slow, but improves quality.
 #define ENCODE_P2 (QUALITY == 1)

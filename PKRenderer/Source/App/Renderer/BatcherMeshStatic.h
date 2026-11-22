@@ -116,10 +116,7 @@ namespace PK::App
             uint32_t userdata,
             uint16_t sortDepth) final;
 
-        bool RenderGroup(RenderGraphExt graph,
-            uint32_t group,
-            FixedFunctionShaderAttributes* overrideAttributes = nullptr,
-            uint32_t requireKeyword = 0u) final;
+        void RenderGroup(RenderGraphExt graph, uint32_t group, ShaderSelector* pSelector = nullptr) final;
 
     private:
         void UploadTransforms(RenderGraphExt graph);

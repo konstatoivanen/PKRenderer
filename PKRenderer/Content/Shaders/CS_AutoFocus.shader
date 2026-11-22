@@ -1,5 +1,5 @@
 
-#pragma pk_program Compute AutoFocusCs
+#pragma pk_program pass_any Compute AutoFocusCs
 
 #include "includes/PostFXDepthOfField.glsl"
 

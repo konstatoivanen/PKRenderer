@@ -33,7 +33,6 @@ namespace PK::App
             void ValidateReservoirs(RenderGraphExt graph, QueueType queue, RenderPipelineContext* context);
 
         private:
-            FixedFunctionShaderAttributes m_voxelizeAttribs{};
             ShaderAsset* m_computeVolume = nullptr;
             ShaderAsset* m_computeShadeHits = nullptr;
             ShaderAsset* m_computeAccumulate = nullptr;

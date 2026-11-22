@@ -32,10 +32,10 @@ struct SurfaceVertexUserData
 };
 
 #define PK_MESHLET_VERTEX_USER_DATA SurfaceVertexUserData
+#define PK_INSTANCING_PROPERTY_STRUCT PKMaterialProperties
 
-#include "Common.glsl"
-#include "GBuffers.glsl"
 #include "Meshlets.glsl"
+#include "GBuffers.glsl"
 #include "BRDF.glsl"
 #include "LightSampling.glsl"
 #include "SceneEnv.glsl"
@@ -46,11 +46,23 @@ struct SurfaceVertexUserData
 #define SRC_OCCLUSION y
 #define SRC_ROUGHNESS z
 
-#pragma pk_ztest Equal
-#pragma pk_zwrite False
-#pragma pk_cull Back
-#pragma pk_multi_compile _ PK_META_PASS_GBUFFER PK_META_PASS_GIVOXELIZE
-#pragma pk_program Fragment SurfaceShaderMainFs
+#pragma pk_export_struct PKMaterialProperties
+
+#pragma pk_program PK_META_PASS_FORWARD Fragment SurfaceShaderMainFs
+#pragma pk_ztest PK_META_PASS_FORWARD Equal
+#pragma pk_zwrite PK_META_PASS_FORWARD False
+#pragma pk_cull PK_META_PASS_FORWARD Back
+
+#pragma pk_program PK_META_PASS_GBUFFER Fragment SurfaceShaderMainFs
+#pragma pk_ztest PK_META_PASS_GBUFFER GreaterEqual
+#pragma pk_zwrite PK_META_PASS_GBUFFER True
+#pragma pk_cull PK_META_PASS_GBUFFER Back
+#pragma pk_color_mask PK_META_PASS_GBUFFER RGBA
+
+#pragma pk_program PK_META_PASS_GIVOXELIZE Fragment SurfaceShaderMainFs
+#pragma pk_ztest PK_META_PASS_GIVOXELIZE Off
+#pragma pk_zwrite PK_META_PASS_GIVOXELIZE False
+#pragma pk_cull PK_META_PASS_GIVOXELIZE Off
 
 #if defined(PK_META_PASS_GIVOXELIZE)
     // Prefilter by using a higher mip bias in voxelization.

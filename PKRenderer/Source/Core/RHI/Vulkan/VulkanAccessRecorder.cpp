@@ -51,12 +51,11 @@ namespace PK
 
     inline static bool CanMerge(const VulkanAccessRecorder::State& a, const VulkanAccessRecorder::State& b)
     {
-        if (a.isLocked != b.isLocked || a.writeQueue != b.writeQueue || a.writePass != b.writePass || a.readMask != b.readMask)
-        {
-            return false;
-        }
-
-        if (a.writePass && (a.writeStage != b.writeStage || a.writeAccess != b.writeAccess))
+        if (a.isLocked != b.isLocked || 
+            a.writeQueue != b.writeQueue || 
+            a.writePass != b.writePass || 
+            a.readMask != b.readMask ||
+            (a.writePass && (a.writeStage != b.writeStage || a.writeAccess != b.writeAccess)))
         {
             return false;
         }
@@ -439,9 +438,9 @@ namespace PK
         {
             if (state.writePass)
             {
+                m_residencyWaitPasses[state.writeQueue] = MaxU32(m_residencyWaitPasses[state.writeQueue], state.writePass);
                 EmitBarrier(state.writeQueue, state.writePass, state.writeStage, state.writeAccess, record.stage, record.access);
                 EmitWait(state.writeQueue, state.writePass, record.stage);
-                m_residencyWaitPasses[state.writeQueue] = MaxU32(m_residencyWaitPasses[state.writeQueue], state.writePass);
                 ClearState(state);
             }
 
@@ -450,7 +449,7 @@ namespace PK
         }
 
         // RAW & WAW: Synchronize against last write
-        const auto dstStage = isWrite ? record.stage : (record.stage & ~state.readStage[record.queue]);
+        const auto dstStage = isWrite ? record.stage : record.stage & ~state.readStage[record.queue];
 
         if (state.writePass && state.writePass != currentPass && dstStage)
         {
@@ -470,7 +469,7 @@ namespace PK
             {
                 state.readStage[record.queue] |= record.stage;
                 state.readPass[record.queue] = currentPass;
-                state.readMask |= (1u << record.queue);
+                state.readMask |= 1u << record.queue;
             }
 
             return;

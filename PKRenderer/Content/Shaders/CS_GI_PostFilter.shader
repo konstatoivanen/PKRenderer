@@ -1,6 +1,6 @@
 
-#pragma pk_multi_compile _ PK_GI_CHECKERBOARD_TRACE
-#pragma pk_program Compute PostFilterCs
+#pragma pk_program pass_any Compute PostFilterCs
+#pragma pk_multi_compile pass_any PK_GI_CHECKERBOARD_TRACE 0 1
 
 #define PK_GI_LOAD_LVL 0
 #define PK_GI_STORE_LVL 1
@@ -81,7 +81,7 @@ void PostFilterCs(int2 coord_base : SV_DispatchThreadID)
 
     GI_Store_Resolved(coord, diff, spec);
 
-#if defined(PK_GI_CHECKERBOARD_TRACE)
+#if PK_GI_CHECKERBOARD_TRACE
     // Checkerboard resolve.
     {
         const float n_depth = SampleMinZ(coord_n, 0);

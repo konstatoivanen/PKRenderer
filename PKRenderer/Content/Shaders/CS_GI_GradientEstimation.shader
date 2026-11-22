@@ -1,14 +1,14 @@
 
-#pragma pk_multi_compile _ PK_GI_CHECKERBOARD_TRACE
-#pragma pk_multi_compile _ PK_GI_GRADIENT_FILTER
-#pragma pk_program Compute GradientEstimateCs
+#pragma pk_program pass_any Compute GradientEstimateCs
+#pragma pk_multi_compile pass_any PK_GI_CHECKERBOARD_TRACE 0 1
+#pragma pk_multi_compile pass_any PK_GI_GRADIENT_FILTER 0 1
 
 #include "includes/SceneGIGradients.glsl"
 
 [numthreads(PK_W_ALIGNMENT_8, PK_W_ALIGNMENT_8, 1u)]
 void GradientEstimateCs(int2 coord : SV_DispatchThreadID)
 {
-#if defined(PK_GI_GRADIENT_FILTER)
+#if PK_GI_GRADIENT_FILTER
     const int2 size = pk_Gradients.GetSize().xy;
 
     if (coord.x >= size.x || coord.y >= size.y)

@@ -59,7 +59,7 @@ namespace PK
     void VulkanGraph::SetSamplers(NameID name, const SamplerDescriptor* samplers, size_t count) { PK_VK_BIND_VIEWS(name, m_descriptorHeap->GetSamplerView(samplers[i]), count); }
     void VulkanGraph::SetAccelerationStructures(NameID name, RHIAccelerationStructure** structures, size_t count) { PK_VK_BIND_VIEWS(name, static_cast<VulkanAccelerationStructure*>(structures[i])->GetResourceView(), count); }
     void VulkanGraph::SetConstant(NameID name, const void* data, uint32_t size) { m_globalResources.Set<char>(name, static_cast<const char*>(data), size); }
-    void VulkanGraph::SetKeyword(NameID name, bool value) { m_globalResources.Set<bool>(name, value); }
+    void VulkanGraph::SetDirective(NameID name, int16_t value) { m_globalResources.Set<int16_t>(name, value); }
 
     #undef PK_VK_BIND_VIEWS
 
@@ -80,9 +80,11 @@ namespace PK
     }
 
     uint32_t VulkanGraph::MakeResident(const SamplerDescriptor& sampler) { return m_descriptorHeap->GetSamplerIndex(sampler); }
+
     uint3 VulkanGraph::GetResidentTextureSize(uint32_t bindlessIndex) { return m_descriptorHeap->GetTextureSize(bindlessIndex); }
     
     RHIBuffer* VulkanGraph::AcquireStagingBuffer(size_t size, size_t alignment) { return m_stagingArena->BeginWrite(size, alignment); }
+
     void VulkanGraph::ReleaseStagingBuffer(RHIBuffer* buffer) { m_stagingArena->EndWrite(buffer); }
 
 
@@ -1142,7 +1144,7 @@ namespace PK
 
             const auto consumerQueue = queues->GetQueueIndex(command->queue);
             const auto consumerPass = passFirst + (uint32_t)command->passIndex;
-            auto deps = m_accessRecorder.GetPassDependencies((uint32_t)command->passIndex);
+            auto dependencies = m_accessRecorder.GetPassDependencies((uint32_t)command->passIndex);
 
             // Link the previous pass on this queue to this command so it can split here if another queue consumes it
             if (prevPassOnQueue[consumerQueue] > passFirst)
@@ -1155,7 +1157,7 @@ namespace PK
 
             for (auto producerQueue = 0u; producerQueue < queueCount; ++producerQueue)
             {
-                const auto producerPass = math::max(deps.waitPasses[producerQueue], residencyWaitPasses[producerQueue]);
+                const auto producerPass = math::max(dependencies.waitPasses[producerQueue], residencyWaitPasses[producerQueue]);
 
                 if (producerQueue != consumerQueue && producerPass > m_syncedPasses[consumerQueue][producerQueue])
                 {
@@ -1187,39 +1189,39 @@ namespace PK
                 // If consumerQueue already recorded independent passes in this scope, submit them before waiting
                 if (prevPassOnQueue[consumerQueue] > passFirst)
                 {
-                    command->submitQueueMask |= (1u << consumerQueue);
+                    command->submitQueueMask |= 1u << consumerQueue;
                 }
 
                 command->dependencyMask = waitQueueMask;
-                command->waitStageMask = deps.waitStageMask ? deps.waitStageMask : VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT;
+                command->waitStageMask = dependencies.waitStageMask ? dependencies.waitStageMask : VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT;
                 hoistBarrierCmd[consumerQueue] = nullptr;
             }
 
             // Same-queue dependencies: hoist and merge barriers across independent passes
-            command->imageTransitions = deps.imageTransitions;
-            command->imageTransitionCount = deps.imageTransitionCount;
+            command->imageTransitions = dependencies.imageTransitions;
+            command->imageTransitionCount = dependencies.imageTransitionCount;
 
-            if (deps.memoryBarrier)
+            if (dependencies.memoryBarrier)
             {
-                const auto producerPass = deps.waitPasses[consumerQueue];
+                const auto producerPass = dependencies.waitPasses[consumerQueue];
 
                 if (producerPass <= hoistBarrierPass[consumerQueue] && hoistBarrierCmd[consumerQueue])
                 {
                     auto* hoistedBarrier = hoistBarrierCmd[consumerQueue]->memoryBarrier;
-                    hoistedBarrier->srcStageMask |= deps.memoryBarrier->srcStageMask;
-                    hoistedBarrier->srcAccessMask |= deps.memoryBarrier->srcAccessMask;
-                    hoistedBarrier->dstStageMask |= deps.memoryBarrier->dstStageMask;
-                    hoistedBarrier->dstAccessMask |= deps.memoryBarrier->dstAccessMask;
+                    hoistedBarrier->srcStageMask |= dependencies.memoryBarrier->srcStageMask;
+                    hoistedBarrier->srcAccessMask |= dependencies.memoryBarrier->srcAccessMask;
+                    hoistedBarrier->dstStageMask |= dependencies.memoryBarrier->dstStageMask;
+                    hoistedBarrier->dstAccessMask |= dependencies.memoryBarrier->dstAccessMask;
                     command->memoryBarrier = nullptr;
                 }
                 else
                 {
-                    command->memoryBarrier = deps.memoryBarrier;
+                    command->memoryBarrier = dependencies.memoryBarrier;
                     hoistBarrierPass[consumerQueue] = prevPassOnQueue[consumerQueue];
                     hoistBarrierCmd[consumerQueue] = command;
                 }
             }
-            else if (deps.imageTransitionCount)
+            else if (dependencies.imageTransitionCount)
             {
                 hoistBarrierPass[consumerQueue] = prevPassOnQueue[consumerQueue];
             }

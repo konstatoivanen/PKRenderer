@@ -1,6 +1,7 @@
 #include "PrecompiledHeader.h"
 #include "Core/ECS/EntityDatabase.h"
 #include "Core/ControlFlow/Sequencer.h"
+#include "Core/Rendering/ShaderAsset.h"
 #include "App/ECS/EntityViewMeshStatic.h"
 #include "App/Renderer/RenderView.h"
 #include "App/Renderer/HashCache.h"
@@ -15,10 +16,6 @@ namespace PK::App
         m_entityDb(entityDb),
         m_sequencer(sequencer)
     {
-        m_gbufferAttribs.depthStencil.depthCompareOp = Comparison::GreaterEqual;
-        m_gbufferAttribs.depthStencil.depthWriteEnable = true;
-        m_gbufferAttribs.rasterization.cullMode = CullMode::Back;
-        m_gbufferAttribs.blending.colorMask = ColorMask::RGBA;
     }
 
     void EngineDrawGeometry::Step(RenderPipelineEvent* renderEvent)
@@ -61,17 +58,23 @@ namespace PK::App
             return;
             case RenderPipelineEvent::Depth:
             {
-                renderEvent->context->batcher->RenderGroup(renderEvent->graph, view->primaryPassGroup, &m_gbufferAttribs, HashCache::Get()->PK_META_PASS_GBUFFER);
+                ShaderSelector selector{};
+                selector.SetPass(HashCache::Get()->PK_META_PASS_GBUFFER);
+                renderEvent->context->batcher->RenderGroup(renderEvent->graph, view->primaryPassGroup, &selector);
             }
             return;
             case RenderPipelineEvent::GBuffer:
             {
-                renderEvent->context->batcher->RenderGroup(renderEvent->graph, view->primaryPassGroup, nullptr, HashCache::Get()->PK_META_PASS_GBUFFER);
+                ShaderSelector selector{};
+                selector.SetPass(HashCache::Get()->PK_META_PASS_GBUFFER);
+                renderEvent->context->batcher->RenderGroup(renderEvent->graph, view->primaryPassGroup, &selector);
             }
             return;
             case RenderPipelineEvent::ForwardOpaque:
             {
-                renderEvent->context->batcher->RenderGroup(renderEvent->graph, view->primaryPassGroup);
+                ShaderSelector selector{};
+                selector.SetPass(HashCache::Get()->PK_META_PASS_FORWARD);
+                renderEvent->context->batcher->RenderGroup(renderEvent->graph, view->primaryPassGroup, &selector);
             }
             return;
             default: return;

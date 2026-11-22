@@ -1,5 +1,5 @@
 
-#pragma pk_program Compute CopyCubeShadowCs
+#pragma pk_program pass_any Compute CopyCubeShadowCs
 
 #include "includes/Common.glsl"
 #include "includes/Encoding.glsl"

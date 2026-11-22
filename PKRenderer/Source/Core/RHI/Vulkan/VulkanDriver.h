@@ -62,7 +62,7 @@ namespace PK
         RHIBufferRef CreateBuffer(size_t size, BufferUsage usage, const char* name) final;
         RHITextureRef CreateTexture(const TextureDescriptor& descriptor, const char* name) final;
         RHIAccelerationStructureRef CreateAccelerationStructure(const char* name) final;
-        RHIShaderRef CreateShader(void* base, PKAssets::PKShaderVariant* pVariant, const char* name) final;
+        RHIShaderRef CreateShader(void* base, const PKAssets::PKShaderVariant* pVariant, const char* name) final;
         RHISwapchainScope CreateSwapchain(const SwapchainDescriptor& descriptor) final;
 
         void WaitForIdle() const final { vkDeviceWaitIdle(device); }

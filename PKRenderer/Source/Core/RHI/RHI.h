@@ -122,7 +122,7 @@ namespace PK
         RHIBufferRef CreateBuffer(size_t size, BufferUsage usage, const char* name);
         RHITextureRef CreateTexture(const TextureDescriptor& descriptor, const char* name);
         RHIAccelerationStructureRef CreateAccelerationStructure(const char* name);
-        RHIShaderRef CreateShader(void* base, PKAssets::PKShaderVariant* pVariant, const char* name);
+        RHIShaderRef CreateShader(void* base, const PKAssets::PKShaderVariant* pVariant, const char* name);
         RHISwapchainScope CreateSwapchain(const SwapchainDescriptor& descriptor);
 
         template<typename T>
@@ -163,7 +163,7 @@ namespace PK
         void SetAccelerationStructureArray(NameID name, RHIAccelerationStructure** structures, size_t count);
         void SetAccelerationStructure(NameID name, RHIAccelerationStructure* structure);
         void SetConstant(NameID name, const void* data, uint32_t size);
-        void SetKeyword(NameID name, bool value);
+        void SetDirective(NameID name, int16_t value);
 
         template<typename T>
         void SetConstant(NameID name, const T& value) { SetConstant(name, &value, (uint32_t)sizeof(T)); }

@@ -1,5 +1,5 @@
 
-#pragma pk_program Compute IntegrateCs
+#pragma pk_program pass_any Compute IntegrateCs
 
 #include "includes/Common.glsl"
 #include "includes/ComputeQuadSwap.glsl"

@@ -43,11 +43,6 @@ namespace PK::App
         descr.levels = 1u;
         m_voxelMask = RHI::CreateTexture(descr, "GI.VoxelVolumeMask");
 
-        m_voxelizeAttribs.depthStencil.depthCompareOp = Comparison::Off;
-        m_voxelizeAttribs.depthStencil.depthWriteEnable = false;
-        m_voxelizeAttribs.rasterization.cullMode = CullMode::Off;
-        //m_voxelizeAttribs.rasterization.rasterMode = RasterMode::OverEstimate;
-
         auto hash = HashCache::Get();
         RHI::SetImage(hash->pk_GI_VX_Mask, m_voxelMask.get());
         RHI::SetImage(hash->pk_GI_VX_RadianceWrite, m_voxels.get());
@@ -87,10 +82,12 @@ namespace PK::App
         view->constants.Set<float4>(hash->GI_VX_ST, float4(volumeOriginQuantized, 1.0f / voxelSize));
         view->constants.Set<uint2>(hash->GI_RayDither, math::murmurhash21((uint32_t)frameIndexSinceResize / 64u));
 
-        RHI::SetKeyword("PK_GI_CHECKERBOARD_TRACE", m_settings.checkerboardTrace);
-        RHI::SetKeyword("PK_GI_SPEC_VIRT_REPROJECT", m_settings.specularVirtualReproject);
-        RHI::SetKeyword("PK_GI_SSRT_PRETRACE", m_settings.screenSpacePretrace);
-        RHI::SetKeyword("PK_GI_RESTIR", m_settings.ReSTIR);
+        auto t0 = NameID("PK_GI_CHECKERBOARD_TRACE");
+
+        RHI::SetDirective(t0, m_settings.checkerboardTrace);
+        RHI::SetDirective("PK_GI_SPEC_VIRT_REPROJECT", m_settings.specularVirtualReproject);
+        RHI::SetDirective("PK_GI_SSRT_PRETRACE", m_settings.screenSpacePretrace);
+        RHI::SetDirective("PK_GI_RESTIR", m_settings.ReSTIR);
 
         m_sbtRaytrace.Validate(RHI::GetGraph(), QueueType::Transfer, m_rayTraceGatherGI);
         m_sbtValidate.Validate(RHI::GetGraph(), QueueType::Transfer, m_rayTraceValidate);
@@ -204,7 +201,10 @@ namespace PK::App
             graph.SetRenderTarget({ viewports[m_rasterAxis].z, viewports[m_rasterAxis].w }, 1 );
             graph.SetViewPort(viewports[m_rasterAxis]);
             graph.SetScissor(viewports[m_rasterAxis]);
-            batcher->RenderGroup(graph, batchGroup, &m_voxelizeAttribs, hash->PK_META_PASS_GIVOXELIZE);
+
+            ShaderSelector selector{};
+            selector.SetPass(hash->PK_META_PASS_GIVOXELIZE);
+            batcher->RenderGroup(graph, batchGroup, &selector);
 
             graph.EndStatScope();
         }

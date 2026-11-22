@@ -18,6 +18,5 @@ namespace PK::App
     private:
         EntityDatabase* m_entityDb = nullptr;
         Sequencer* m_sequencer = nullptr;
-        FixedFunctionShaderAttributes m_gbufferAttribs{};
     };
 }

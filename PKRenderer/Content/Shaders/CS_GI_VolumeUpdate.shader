@@ -1,7 +1,6 @@
 
-#pragma pk_multi_compile PASS_MIP PASS_CLEAR
-#pragma pk_program Compute VolumeMipmapCs PASS_MIP
-#pragma pk_program Compute VolumeClearCs PASS_CLEAR
+#pragma pk_program PASS_MIP Compute VolumeMipmapCs
+#pragma pk_program PASS_CLEAR Compute VolumeClearCs
 
 #include "includes/Common.glsl"
 #include "includes/SceneGIVX.glsl"

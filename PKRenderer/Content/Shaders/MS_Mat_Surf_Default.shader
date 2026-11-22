@@ -1,24 +1,27 @@
 
-#pragma pk_material_property float4 _Color
-#pragma pk_material_property float4 _EmissionColor
-#pragma pk_material_property float _Metallic
-#pragma pk_material_property float _Roughness
-#pragma pk_material_property float _Occlusion
-#pragma pk_material_property float _NormalAmount
-#pragma pk_material_property float _HeightAmount
-#pragma pk_material_property Texture2D _AlbedoTexture
-#pragma pk_material_property Texture2D _PBSTexture
-#pragma pk_material_property Texture2D _NormalMap
-#pragma pk_material_property Texture2D _HeightMap
-#pragma pk_material_property Texture2D _EmissionTexture
+struct PKMaterialProperties
+{
+    float4 _Color;
+    float4 _EmissionColor;
+    float _Metallic;
+    float _Roughness;
+    float _Occlusion;
+    float _NormalAmount;
+    float _HeightAmount;
+    Texture2D<float4> _AlbedoTexture;
+    Texture2D<float4> _PBSTexture;
+    Texture2D<float4> _NormalMap;
+    Texture2D<float4> _HeightMap;
+    Texture2D<float4> _EmissionTexture;
+};
 
 #define SURF_USE_TANGENTS
 #include "includes/SurfaceShaderBase.glsl"
 
 void SURF_FUNCTION_FRAGMENT(float2 uv, inout SurfaceData surf)
 {
-    float height = SURF_TEX(_HeightMap, uv).x;
-    uv += SURF_MAKE_PARALLAX_OFFSET(height, _HeightAmount, surf.view_dir);
+    float height = SURF_TEX(pk_Material._HeightMap, uv).x;
+    uv += SURF_MAKE_PARALLAX_OFFSET(height, pk_Material._HeightAmount, surf.view_dir);
 
     //// GI color test code
 //#if !defined(SHADER_MESH_TASK)
@@ -31,7 +34,7 @@ void SURF_FUNCTION_FRAGMENT(float2 uv, inout SurfaceData surf)
 //    lval *= pow5(lval);
 //    float3 c = HsvToRgb(0.025f, 0.8f, lval * 20.0f);
 //    
-//    surf.emission = TEMP_SAMPLE_2D(_EmissionTexture, pk_SamplerTrilinearRepeatAniso, uv * 4.0f).xxx * c * _EmissionColor.rgb;//PK_ACCESS_INSTANCED_PROP(_EmissionColor).rgb;
+//    surf.emission = TEMP_SAMPLE_2D(pk_Material._EmissionTexture, pk_SamplerTrilinearRepeatAniso, uv * 4.0f).xxx * c * pk_Material._EmissionColor.rgb;
 //#endif
 
     /*
@@ -59,14 +62,14 @@ void SURF_FUNCTION_FRAGMENT(float2 uv, inout SurfaceData surf)
         float3 p = abs(frac(c.xxx + K.xyz) * 6.0 - K.www);
         float3 ecolor = c.z * lerp(K.xxx, clamp(p - K.xxx, 0.0, 1.0), c.y);
 
-        surf.emission = ecolor;//PK_ACCESS_INSTANCED_PROP(_EmissionColor).rgb;
+        surf.emission = ecolor;
     */
 
-    float3 pbs_texture_val = SURF_TEX(_PBSTexture, uv).xyz;
-    surf.metallic = pbs_texture_val.SRC_METALLIC * _Metallic;
-    surf.roughness = pbs_texture_val.SRC_ROUGHNESS * _Roughness;
-    surf.occlusion = lerp(1.0f, pbs_texture_val.SRC_OCCLUSION, _Occlusion);
-    surf.normal = SURF_SAMPLE_NORMAL(_NormalMap, _NormalAmount, uv);
-    surf.albedo = SURF_TEX(_AlbedoTexture, uv).rgb * _Color.xyz;
-    surf.depth_bias = SURF_TEX(_HeightMap, uv).x * _HeightAmount;
+    float3 pbs_texture_val = SURF_TEX(pk_Material._PBSTexture, uv).xyz;
+    surf.metallic = pbs_texture_val.SRC_METALLIC * pk_Material._Metallic;
+    surf.roughness = pbs_texture_val.SRC_ROUGHNESS * pk_Material._Roughness;
+    surf.occlusion = lerp(1.0f, pbs_texture_val.SRC_OCCLUSION, pk_Material._Occlusion);
+    surf.normal = SURF_SAMPLE_NORMAL(pk_Material._NormalMap, pk_Material._NormalAmount, uv);
+    surf.albedo = SURF_TEX(pk_Material._AlbedoTexture, uv).rgb * pk_Material._Color.xyz;
+    surf.depth_bias = SURF_TEX(pk_Material._HeightMap, uv).x * pk_Material._HeightAmount;
 }

@@ -173,12 +173,6 @@ float3 WorldToClipUvw(const float3 pos) { return ClipToUvw(WorldToClipPos(pos));
 float2 WorldToClipUvPrev(const float3 pos) { return ClipToUv(WorldToClipPosPrev(pos).xyw); }
 float3 WorldToClipUvwPrev(const float3 pos) { return ClipToUvw(WorldToClipPosPrev(pos)); }
 
-float3 ObjectToWorldPos(const float3 pos) { return float4(pos, 1.0f) * pk_ObjectToWorld; }
-float3 ObjectToWorldVec(const float3 vec) { return vec * float3x3(pk_ObjectToWorld); }
-float3 ObjectToViewPos(const float3 pos) { return WorldToViewPos(ObjectToWorldPos(pos)); }
-float3 ObjectToViewVec(const float3 vec) { return WorldToViewVec(ObjectToWorldVec(vec)); }
-float4 ObjectToClipPos(const float3 pos) { return pk_View.WorldToClip * float4(ObjectToWorldPos(pos), 1.0f); }
-
 float3 UvToViewPos(const float2 uv, float view_depth) { return float3((uv * 2.0f - 1.0f) * pk_View.ClipParamsInv.xy, 1.0f) * view_depth; }
 float3 UvToViewDir(const float2 uv) { return normalize(UvToViewPos(uv, 1.0f)); }
 float3 UvToWorldPos(const float2 uv, float view_depth) { return ViewToWorldPos(UvToViewPos(uv, view_depth)); }

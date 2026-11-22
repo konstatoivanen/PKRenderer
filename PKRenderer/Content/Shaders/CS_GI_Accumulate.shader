@@ -1,7 +1,7 @@
 
-#pragma pk_multi_compile _ PK_GI_CHECKERBOARD_TRACE
-#pragma pk_multi_compile _ PK_GI_RESTIR
-#pragma pk_program Compute AccumulateCs
+#pragma pk_program pass_any Compute AccumulateCs
+#pragma pk_multi_compile pass_any PK_GI_CHECKERBOARD_TRACE 0 1
+#pragma pk_multi_compile pass_any PK_GI_RESTIR 0 1
 
 #define PK_GI_LOAD_LVL 1
 #define PK_GI_STORE_LVL 0
@@ -160,7 +160,7 @@ void AccumulateCs(int2 coord_base : SV_DispatchThreadID)
         GIDiff current;
         current.ao = min(1.0f, sample_vector.w / PK_GI_RAY_TMAX);
 
-#if defined(PK_GI_RESTIR)
+#if PK_GI_RESTIR
         current.sh = ReSTIR_ResampleSpatioTemporal(coord_base, coord, depth, normal_roughness.xyz, origin, reservoir);
 #else
         current.sh = SH_Luma_FromRadiance(reservoir.radiance, sample_vector.xyz);

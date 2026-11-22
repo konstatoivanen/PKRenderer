@@ -1,70 +1,73 @@
 #pragma once
 #include "Core/Base/Containers/ArrayList.h"
+#include "Core/Base/Types/Tuple.h"
 #include "Core/Assets/Asset.h"
 #include "Core/RHI/RHInterfaces.h"
-#include "Core/Rendering/ShaderPropertyBlock.h"
 #include "Core/Rendering/RenderingFwd.h"
+#include "Core/Rendering/ShaderPropertyBlock.h"
 
 namespace PK
 {
+    struct ShaderSelector
+    {
+        constexpr static const uint32_t MAX_DIRECTIVES = PKAssets::PK_ASSET_MAX_SHADER_DIRECTIVES;
+
+        NameID pass = 0u;
+        uint32_t count = 0u;
+        const PropertyBlock* block = nullptr;
+        NameID names[MAX_DIRECTIVES]{};
+        int16_t values[MAX_DIRECTIVES]{};
+
+        inline void SetPass(NameID name) { pass = name; }
+        inline void SetBlock(const PropertyBlock* propertyBlock) { block = propertyBlock; }
+        void SetDirective(NameID name, int16_t value);
+        void Clear();
+    };
+
     struct ShaderAsset : public Asset
     {
-        struct Map : public NoCopy
-        {
-            constexpr static const uint32_t MAX_DIRECTIVES = PKAssets::PK_ASSET_MAX_SHADER_DIRECTIVES;
-            constexpr static const uint32_t MAX_KEYWORDS = PKAssets::PK_ASSET_MAX_SHADER_KEYWORDS;
-
-            int32_t GetKeywordIndex(NameID name) const;
-            void AddKeyword(const NameID name, uint8_t directive, uint8_t value);
-            inline bool SupportsKeyword(NameID name) const { return GetKeywordIndex(name) != -1; }
-            bool SupportsKeywords(const NameID* names, const uint32_t count) const;
-            uint32_t GetIndex(const NameID* names, size_t count) const;
-            uint32_t GetIndex(const PropertyBlock* nameblock) const;
-            uint32_t GetIndex(const uint8_t* flags) const;
-
-            uint32_t variantcount = 0u;
-            uint32_t directivecount = 0u;
-            uint8_t directives[MAX_DIRECTIVES];
-            
-            NameID keywords[MAX_KEYWORDS]{};
-            uint8_t keywordValues[MAX_KEYWORDS]{};
-            uint8_t offsets[MAX_KEYWORDS]{};
-            uint8_t buckets[MAX_KEYWORDS]{};
-            uint32_t keywordCount = 0u;
-        };
+        constexpr static const uint32_t MAX_PASSES = PKAssets::PK_ASSET_MAX_SHADER_PASSES;
+        constexpr static const uint32_t MAX_DIRECTIVES = MAX_PASSES * PKAssets::PK_ASSET_MAX_SHADER_DIRECTIVES;
+        constexpr static const uint32_t MAX_DIRECTIVE_VALUES = MAX_DIRECTIVES * PKAssets::PK_ASSET_MAX_SHADER_DIRECTIVE_SIZE;
 
         ShaderAsset(const char* filepath);
         ~ShaderAsset() { ReleaseVariants(); }
 
-        inline ShaderStageFlags GetStageFlags() const { return m_shaders[0]->GetStageFlags(); }
-        constexpr const FixedFunctionShaderAttributes& GetFixedFunctionAttributes() const { return m_attributes; }
-
-        inline uint32_t GetRHIIndex(const NameID* keywords, uint32_t count) const { return m_map.GetIndex(keywords, count); }
-        inline uint32_t GetRHIIndex(NameID keyword) const { return m_map.GetIndex(&keyword, 1); }
-        inline uint32_t GetRHIIndex(const initializer_list<NameID>& keywords) const { return GetRHIIndex(keywords.begin(), (uint32_t)keywords.size()); }
-        inline uint32_t GetRHIIndex(const PropertyBlock* keywords) const { return m_map.GetIndex(keywords); }
-
-        inline const RHIShader* GetRHI(const NameID* keywords, uint32_t count) const { return m_shaders[GetRHIIndex(keywords, count)].get(); }
-        inline const RHIShader* GetRHI(uint32_t index) const { return m_shaders[index].get(); }
-        inline const RHIShader* GetRHI(const PropertyBlock* keywords) const { return m_shaders[GetRHIIndex(keywords)].get(); }
+        constexpr uint32_t GetPassCount() const { return m_passCount; }
         constexpr uint32_t GetRHICount() const { return (uint32_t)m_shaders.GetCount(); }
+        
+        bool TryGetPassIndex(NameID pass, uint32_t& outIndex) const;
+        bool TryGetRHIIndex(const ShaderSelector& selector, uint32_t& outIndex) const;
 
-        inline bool SupportsKeyword(const NameID keywords) const { return m_map.SupportsKeyword(keywords); }
-        inline bool SupportsKeywords(const NameID* keywords, const uint32_t count) const { return m_map.SupportsKeywords(keywords, count); }
-        inline bool SupportsMaterials() const { return m_materialPropertyLayout.GetCount() > 0; }
+        uint32_t GetPassIndex(NameID pass) const;
+        uint32_t GetRHIIndex(const ShaderSelector& selector) const;
+        
+        inline uint32_t GetRHIIndex(NameID pass) const { return m_passes[GetPassIndex(pass)] & 0xFFFu; }
 
-        inline const uint3 GetGroupSize() const { return m_shaders[0]->GetGroupSize(); }
-        constexpr const ShaderPropertyLayout& GetMaterialPropertyLayout() const { return m_materialPropertyLayout; }
+        inline const RHIShader* GetRHI(uint32_t index) const { return m_shaders[index].get(); }
+        inline const RHIShader* GetRHI(const ShaderSelector& selector) const { return m_shaders[GetRHIIndex(selector)].get(); }
+
+        const FixedFunctionShaderAttributes& GetFixedFunctionAttributes(NameID pass) const { return m_attributes[GetPassIndex(pass)]; }
+
+        const ShaderPropertyLayout* GetStructLayout(NameID name) const;
+        inline const ShaderPropertyLayout* GetStructLayoutAt(uint32_t index) const { return &m_structs[index].second; }
 
         const char* GetMetaInfo() const final;
 
-    protected:
+    private:
         void ReleaseVariants();
 
         InlineArray<RHIShaderRef, 4ull> m_shaders;
-        Map m_map;
-        FixedFunctionShaderAttributes m_attributes;
-        ShaderPropertyLayout m_materialPropertyLayout;
+        InlineArray<FixedFunctionShaderAttributes, 4ull> m_attributes;
+        InlineList<Pair<NameID, ShaderPropertyLayout>, 1ull> m_structs;
+
+        uint32_t m_passCount = 0u;
+        NameID m_passNames[MAX_PASSES]{};
+        NameID m_directiveNames[MAX_DIRECTIVES]{};
+        
+        uint32_t m_passes[MAX_PASSES]{};
+        uint32_t m_directives[MAX_DIRECTIVES]{};
+        int16_t  m_directiveValues[MAX_DIRECTIVE_VALUES]{};
     };
 
     template<>

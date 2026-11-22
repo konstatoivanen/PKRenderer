@@ -1,5 +1,5 @@
 
-#pragma pk_program Compute GUIResolveCs
+#pragma pk_program pass_any Compute GUIResolveCs
 
 #include "includes/Common.glsl"
 

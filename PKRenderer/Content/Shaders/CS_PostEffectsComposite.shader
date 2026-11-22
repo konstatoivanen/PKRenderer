@@ -1,6 +1,10 @@
 
-#pragma pk_multi_compile FX_APPLY_ALL FX_APPLY_MASK FX_APPLY_DEBUG
-#pragma pk_program Compute PostEffectsCompositeCs
+#pragma pk_program pass_any Compute PostEffectsCompositeCs
+#pragma pk_multi_compile pass_any FX_APPLY 0 1 2
+
+#define FX_APPLY_ALL 0
+#define FX_APPLY_MASK 1
+#define FX_APPLY_DEBUG 2
 
 #include "includes/PostFXColorGrading.glsl"
 #include "includes/PostFXFilmGrain.glsl"
@@ -10,7 +14,7 @@
 #include "includes/ComputeQuadSwap.glsl"
 #include "includes/Noise.glsl"
 
-#if defined(FX_APPLY_DEBUG)
+#if FX_APPLY == FX_APPLY_DEBUG
 #include "includes/GBuffers.glsl"
 #include "includes/SceneEnv.glsl"
 #include "includes/SceneGIVX.glsl"
@@ -63,7 +67,7 @@ void PostEffectsCompositeCs(int2 coord : SV_DispatchThreadID)
     color = Linear709ToSRGB(color);
 
     // Prefer lut color grading in apply all mode.
-#if !defined(FX_APPLY_ALL)
+#if FX_APPLY != FX_APPLY_ALL
     IF_FX_FEATURE_ENABLED(FX_FEAT_COLORGRADING)
     {
         color = ApplyColorGrading(color);
@@ -86,7 +90,7 @@ void PostEffectsCompositeCs(int2 coord : SV_DispatchThreadID)
     }
 
     // Debug previews
-#if defined(FX_APPLY_DEBUG)
+#if FX_APPLY == FX_APPLY_DEBUG
     if (uv.x > 0.5 || !IS_FX_FEATURE_ENABLED(FX_FEAT_DEBUG_HALFSCREEN))
     {
         IF_FX_FEATURE_ENABLED(FX_FEAT_DEBUG_ZOOM)

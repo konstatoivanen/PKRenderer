@@ -336,19 +336,15 @@ namespace PK::App
 
         auto atlasIndex = 0u;
 
-        uint32_t passKeywords[(uint32_t)LightType::EnumCount]
-        {
-            hash->PK_LIGHT_PASS_DIRECTIONAL,
-            hash->PK_LIGHT_PASS_SPOT,
-            hash->PK_LIGHT_PASS_POINT,
-        };
+        ShaderSelector selector{};
 
         for (auto i = 0u; i < batches.count; ++i)
         {
             const auto& batch = batches[i];
             auto& shadow = SHADOW_TYPE_INFOS[(int)batch.type];
             auto tileCount = shadow.TileCount * batch.count;
-            auto keyword = passKeywords[(uint32_t)batch.type];
+
+            selector.SetDirective(hash->PK_LIGHT_TYPE, (int16_t)batch.type);
 
             graph->BeginDebugScope("ShadowBatch", PK_COLOR_RED);
 
@@ -360,7 +356,7 @@ namespace PK::App
                 auto targetDepth = RenderTargetBinding(m_depthTargetCube.get(), range0, LoadOp::Clear, StoreOp::Discard, { PK_CLIPZ_FAR, 0u });
                 auto targetDist = RenderTargetBinding(m_shadowTargetCube.get(), range0, LoadOp::Clear, StoreOp::Store, float4(PK_HALF_MAX) );
                 graph.SetRenderTarget({ targetDepth, targetDist }, true);
-                context->batcher->RenderGroup(graph, batch.batchGroup, nullptr, keyword);
+                context->batcher->RenderGroup(graph, batch.batchGroup, &selector);
 
                 RHI::SetTexture(hash->pk_Texture, m_shadowTargetCube.get());
                 RHI::SetImage(hash->pk_Image, m_shadowmaps.get(), range1);
@@ -371,7 +367,7 @@ namespace PK::App
                 auto targetDepth = RenderTargetBinding(m_depthTarget2D.get(), range0, LoadOp::Clear, StoreOp::Discard, { PK_CLIPZ_FAR, 0u });
                 auto targetDist = RenderTargetBinding(m_shadowmaps.get(), range1, LoadOp::Clear, StoreOp::Store, float4(PK_HALF_MAX));
                 graph.SetRenderTarget({ targetDepth, targetDist }, true);
-                context->batcher->RenderGroup(graph, batch.batchGroup, nullptr, keyword);
+                context->batcher->RenderGroup(graph, batch.batchGroup, &selector);
             }
 
             graph->EndDebugScope();

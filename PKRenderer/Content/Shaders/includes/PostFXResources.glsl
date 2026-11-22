@@ -20,7 +20,7 @@ uniform Texture3D<float3> pk_Tonemap_LutTex;
 #define FX_FEAT_DEBUG_HALFSCREEN 0x1000u
 #define FX_FEAT_DEBUG_ZOOM 0x2000u
 
-#if defined(FX_APPLY_ALL)
+#if FX_APPLY == FX_APPLY_ALL
 #define IF_FX_FEATURE_ENABLED(feature)
 #define IS_FX_FEATURE_ENABLED(feature)
 #else

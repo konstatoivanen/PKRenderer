@@ -1,5 +1,5 @@
 
-#pragma pk_program Compute TemporalAntialiasCs
+#pragma pk_program pass_any Compute TemporalAntialiasCs
 
 #include "includes/GBuffers.glsl"
 #include "includes/PostFXResources.glsl"

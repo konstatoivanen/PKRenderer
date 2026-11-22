@@ -194,7 +194,7 @@ namespace PK
     RHIBufferRef RHI::CreateBuffer(size_t size, BufferUsage usage, const char* name) { return RHIDriver::Get()->CreateBuffer(size, usage, name); }
     RHITextureRef RHI::CreateTexture(const TextureDescriptor& descriptor, const char* name) { return RHIDriver::Get()->CreateTexture(descriptor, name); }
     RHIAccelerationStructureRef RHI::CreateAccelerationStructure(const char* name) { return RHIDriver::Get()->CreateAccelerationStructure(name); }
-    RHIShaderRef RHI::CreateShader(void* base, PKAssets::PKShaderVariant* pVariant, const char* name) { return RHIDriver::Get()->CreateShader(base, pVariant, name); }
+    RHIShaderRef RHI::CreateShader(void* base, const PKAssets::PKShaderVariant* pVariant, const char* name) { return RHIDriver::Get()->CreateShader(base, pVariant, name); }
     RHISwapchainScope RHI::CreateSwapchain(const SwapchainDescriptor& descriptor) { return RHIDriver::Get()->CreateSwapchain(descriptor); }
 
     bool RHI::ValidateTexture(RHITextureRef& inoutTexture, const TextureDescriptor& descriptor, const char* name)
@@ -330,7 +330,7 @@ namespace PK
     void RHI::SetSamplerArray(NameID name, const SamplerDescriptor* samplers, size_t count) { GetGraph()->SetSamplers(name, samplers, count); }
     void RHI::SetSampler(NameID name, const SamplerDescriptor& sampler) { GetGraph()->SetSamplers(name, &sampler, 1u); }
     void RHI::SetConstant(NameID name, const void* data, uint32_t size) { GetGraph()->SetConstant(name, data, size); }
-    void RHI::SetKeyword(NameID name, bool value) { GetGraph()->SetKeyword(name, value); }
+    void RHI::SetDirective(NameID name, int16_t value) { GetGraph()->SetDirective(name, value); }
 
     void RHI::SetBufferArray(NameID name, RHIBuffer** buffers, size_t count) 
     {

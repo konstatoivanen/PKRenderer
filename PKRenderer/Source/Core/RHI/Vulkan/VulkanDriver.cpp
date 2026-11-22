@@ -226,7 +226,7 @@ namespace PK
     RHIBufferRef VulkanDriver::CreateBuffer(size_t size, BufferUsage usage, const char* name) { return bufferPool.CreateRef(this, size, usage, name); }
     RHITextureRef VulkanDriver::CreateTexture(const TextureDescriptor& descriptor, const char* name) { return texturePool.CreateRef(this, descriptor, name); }
     RHIAccelerationStructureRef VulkanDriver::CreateAccelerationStructure(const char* name) { return CreateRef<VulkanAccelerationStructure>(this, name); }
-    RHIShaderRef VulkanDriver::CreateShader(void* base, PKAssets::PKShaderVariant* pVariant, const char* name) { return shaderPool.CreateRef(this, base, pVariant, name); }
+    RHIShaderRef VulkanDriver::CreateShader(void* base, const PKAssets::PKShaderVariant* pVariant, const char* name) { return shaderPool.CreateRef(this, base, pVariant, name); }
     RHISwapchainScope VulkanDriver::CreateSwapchain(const SwapchainDescriptor& descriptor) { return CreateUnique<VulkanSwapchain>(this, descriptor); }
 
     void VulkanDriver::GC()

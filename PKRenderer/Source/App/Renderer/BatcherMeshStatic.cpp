@@ -228,45 +228,44 @@ namespace PK::App
         m_drawInfoCount++;
     }
 
-    bool BatcherMeshStatic::RenderGroup(RenderGraphExt graph, uint32_t group, FixedFunctionShaderAttributes* overrideAttributes, uint32_t requireKeyword)
+    void BatcherMeshStatic::RenderGroup(RenderGraphExt graph, uint32_t group, ShaderSelector* pSelector)
     {
-        if (group >= m_groupCount)
+        if (group < m_groupCount)
         {
-            return true;
-        }
+            ShaderSelector selector{};
 
-        if (requireKeyword > 0u)
-        {
-            RHI::SetKeyword(requireKeyword, true);
-        }
-
-        auto hash = HashCache::Get();
-        RHI::SetBuffer(hash->pk_Meshlet_Submeshes, m_meshAllocator.GetMeshletSubmeshBuffer());
-        RHI::SetBuffer(hash->pk_Meshlets, m_meshAllocator.GetMeshletBuffer());
-        RHI::SetBuffer(hash->pk_Meshlet_Vertices, m_meshAllocator.GetMeshletVertexBuffer());
-        RHI::SetBuffer(hash->pk_Meshlet_Indices, m_meshAllocator.GetMeshletIndexBuffer());
-
-        const auto& passGroup = m_resolvedGroups[group];
-
-        for (auto i = 0u; i < passGroup.count; ++i)
-        {
-            const auto& dc = passGroup.drawCalls[i];
-            const auto shader = dc.shader;
-
-            if (requireKeyword == 0u || shader->SupportsKeyword(requireKeyword))
+            if (pSelector)
             {
-                RHI::SetConstant<uint>(hash->pk_Meshlet_DispatchOffset, (uint32_t)dc.indices.offset);
-                graph.SetShader(shader);
-                graph.SetFixedStateAttributes(overrideAttributes);
-                graph->DrawMeshTasks({ (uint32_t)dc.indices.count, 1u, 1u });
+                selector = *pSelector;
+            }
+
+            selector.SetBlock(graph->GetResourceState());
+
+            auto hash = HashCache::Get();
+            RHI::SetBuffer(hash->pk_Meshlet_Submeshes, m_meshAllocator.GetMeshletSubmeshBuffer());
+            RHI::SetBuffer(hash->pk_Meshlets, m_meshAllocator.GetMeshletBuffer());
+            RHI::SetBuffer(hash->pk_Meshlet_Vertices, m_meshAllocator.GetMeshletVertexBuffer());
+            RHI::SetBuffer(hash->pk_Meshlet_Indices, m_meshAllocator.GetMeshletIndexBuffer());
+
+            const auto& passGroup = m_resolvedGroups[group];
+            auto shaderIndex = 0u;
+
+            for (auto i = 0u; i < passGroup.count; ++i)
+            {
+                const auto& dc = passGroup.drawCalls[i];
+                const auto shader = dc.shader;
+
+                if (shader->TryGetRHIIndex(selector, shaderIndex))
+                {
+                    RHI::SetConstant<uint>(hash->pk_Meshlet_DispatchOffset, (uint32_t)dc.indices.offset);
+
+                    auto pVariant = shader->GetRHI((uint32_t)shaderIndex);
+                    auto& attributes = shader->GetFixedFunctionAttributes(selector.pass);
+                    graph.SetFixedStateAttributes(&attributes);
+                    graph->SetShader(pVariant);
+                    graph->DrawMeshTasks({ (uint32_t)dc.indices.count, 1u, 1u });
+                }
             }
         }
-
-        if (requireKeyword > 0u)
-        {
-            RHI::SetKeyword(requireKeyword, false);
-        }
-
-        return true;
     }
 }

@@ -8,7 +8,7 @@ namespace PK
 {
     struct VulkanShader : public RHIShader, public VersionedObject
     {
-        VulkanShader(struct VulkanDriver* driver, void* base, PKAssets::PKShaderVariant* variant, const char* name);
+        VulkanShader(struct VulkanDriver* driver, void* base, const PKAssets::PKShaderVariant* variant, const char* name);
         ~VulkanShader();
 
         const ShaderVertexInputLayout& GetVertexLayout() const final { return m_vertexLayout; }

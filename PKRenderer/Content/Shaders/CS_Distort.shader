@@ -1,7 +1,6 @@
 
-#pragma pk_multi_compile PASS_BARREL PASS_CHROMA
-#pragma pk_program Compute DistortPaniniCs PASS_BARREL
-#pragma pk_program Compute DistortChromaCs PASS_CHROMA
+#pragma pk_program PASS_BARREL Compute DistortPaniniCs
+#pragma pk_program PASS_CHROMA Compute DistortChromaCs
 
 #include "includes/Utilities.glsl"
 #include "includes/Constants.glsl"

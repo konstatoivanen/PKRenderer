@@ -928,6 +928,7 @@
     <None Include="Content\IESProfiles\IES_150W_45D.ies" />
     <None Include="Content\IESProfiles\IES_300W_85D.ies" />
     <None Include="Content\Shaders\CS_GUI_Resolve.shader" />
+    <None Include="Content\Shaders\includes\Instancing.glsl" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="ThirdParty\PKAssets\PKAssetLoader.cpp">

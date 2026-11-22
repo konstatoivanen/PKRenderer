@@ -1,8 +1,7 @@
 
-#pragma pk_multi_compile PASS_SHADOWMAP PASS_SHADOWMAP_UPSAMPLE PASS_SCREEN_DEPTH
-#pragma pk_program Compute ShadowmapCs PASS_SHADOWMAP
-#pragma pk_program Compute ShadowmapUpsampleCs PASS_SHADOWMAP_UPSAMPLE
-#pragma pk_program Compute ScreenSpaceShadowsCs PASS_SCREEN_DEPTH
+#pragma pk_program PASS_SHADOWMAP Compute ShadowmapCs
+#pragma pk_program PASS_SHADOWMAP_UPSAMPLE Compute ShadowmapUpsampleCs
+#pragma pk_program PASS_SCREEN_DEPTH Compute ScreenSpaceShadowsCs
 
 #include "includes/GBuffers.glsl"
 #include "includes/NoiseBlue.glsl"
@@ -204,13 +203,13 @@ void ShadowmapUpsampleCs(int thread : SV_GroupIndex, int2 group_coord : SV_Group
 }
 
 #if defined(PASS_SCREEN_DEPTH)
-    #define WAVE_SIZE 64            // Wavefront size of the compute shader running this code. 
-    #define SAMPLE_COUNT 60         // Number of shadow samples per-pixel.
-    #define HARD_SHADOW_SAMPLES 4   // Number of initial shadow samples that will produce a hard shadow, and not perform sample-averaging.
-    #define FADE_OUT_SAMPLES 8      // Number of samples that will fade out at the end of the shadow (for a minor cost).
-    float BEND_SAMPLE_DEPTH(float2 uv) { return SampleClipDepthBiased(int2(uv * pk_View.ScreenSize.xy)); }
-    #include "includes/bend_sss_gpu.glsl"
-#endif
+
+#define WAVE_SIZE 64            // Wavefront size of the compute shader running this code. 
+#define SAMPLE_COUNT 60         // Number of shadow samples per-pixel.
+#define HARD_SHADOW_SAMPLES 4   // Number of initial shadow samples that will produce a hard shadow, and not perform sample-averaging.
+#define FADE_OUT_SAMPLES 8      // Number of samples that will fade out at the end of the shadow (for a minor cost).
+float BEND_SAMPLE_DEPTH(float2 uv) { return SampleClipDepthBiased(int2(uv * pk_View.ScreenSize.xy)); }
+#include "includes/bend_sss_gpu.glsl"
 
 uniform float4 pk_LightCoordinate;
 uniform int2 pk_WaveOffset;
@@ -237,3 +236,5 @@ void ScreenSpaceShadowsCs(int3 group_coord : SV_GroupID, int thread : SV_GroupIn
     dispatch_params.UseEarlyOut = true;
     WriteScreenSpaceShadow(dispatch_params, group_coord, thread);
 }
+
+#endif

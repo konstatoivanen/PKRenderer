@@ -1,10 +1,9 @@
 
-#pragma pk_multi_compile PASS_CLEAR PASS_DENSITY PASS_INJECT PASS_INTEGRATE PASS_COMPOSITE
-#pragma pk_program Compute ClearCs PASS_CLEAR
-#pragma pk_program Compute DensityCs PASS_DENSITY
-#pragma pk_program Compute InjectCs PASS_INJECT
-#pragma pk_program Compute IntegrateCs PASS_INTEGRATE
-#pragma pk_program Compute CompositeCs PASS_COMPOSITE
+#pragma pk_program PASS_CLEAR Compute ClearCs
+#pragma pk_program PASS_DENSITY Compute DensityCs
+#pragma pk_program PASS_INJECT Compute InjectCs
+#pragma pk_program PASS_INTEGRATE Compute IntegrateCs
+#pragma pk_program PASS_COMPOSITE Compute CompositeCs
 
 #define EARLY_Z_TEST 1
 #define SHADOW_TEST ShadowTest_PCF2x2

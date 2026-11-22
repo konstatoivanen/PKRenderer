@@ -1,8 +1,8 @@
 
-#pragma pk_ztest GreaterEqual
-#pragma pk_zwrite False
-#pragma pk_program Vertex MainVs
-#pragma pk_program Fragment MainFs
+#pragma pk_ztest pass_any GreaterEqual
+#pragma pk_zwrite pass_any False
+#pragma pk_program pass_any Vertex MainVs
+#pragma pk_program pass_any Fragment MainFs
 
 #include "includes/Common.glsl"
 #include "includes/Encoding.glsl"

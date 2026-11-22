@@ -7,7 +7,7 @@
 
 namespace PK
 {
-    VulkanShader::VulkanShader(VulkanDriver* driver, void* base, PKAssets::PKShaderVariant* variant, const char* name) :
+    VulkanShader::VulkanShader(VulkanDriver* driver, void* base, const PKAssets::PKShaderVariant* variant, const char* name) :
         m_driver(driver),
         m_name(name)
     {
@@ -48,7 +48,7 @@ namespace PK
 
         if (variant->parameterBlockSize)
         {
-            auto* pParameters = variant->parameters.Get(base);
+            const auto* pParameters = variant->parameters.Get(base);
 
             for (auto i = 0u; i < variant->parameterCount; ++i)
             {

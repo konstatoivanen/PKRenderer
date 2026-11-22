@@ -1,5 +1,5 @@
 
-#pragma pk_program Compute LightAssignmentCs
+#pragma pk_program pass_any Compute LightAssignmentCs
 
 #define PK_WRITE_LIGHT_CLUSTERS
 #define GROUP_SIZE_X 2

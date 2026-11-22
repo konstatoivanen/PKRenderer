@@ -256,7 +256,7 @@ namespace PK
         void SetSamplers(NameID name, const SamplerDescriptor* samplers, size_t count) final;
         void SetAccelerationStructures(NameID name, RHIAccelerationStructure** structures, size_t count) final;
         void SetConstant(NameID name, const void* data, uint32_t size) final;
-        void SetKeyword(NameID name, bool value) final;
+        void SetDirective(NameID name, int16_t value) final;
 
         uint32_t MakeResident(RHITexture* texture) final;
         uint32_t MakeResident(RHIBuffer* buffer) final;

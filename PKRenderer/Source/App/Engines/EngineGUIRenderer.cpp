@@ -25,7 +25,7 @@ namespace PK::App
         m_gizmos_vertexBuffer = RHI::CreateBuffer<uint4>(m_gizmos_maxVertices, BufferUsage::Vram, "Gizmos.VertexBuffer");
         m_gizmos_indirectVertexBuffer = RHI::CreateBuffer<uint4>(16384u, BufferUsage::Vram, "Gizmos.Indirect.VertexBuffer");
         m_gizmos_indirectArgsBuffer = RHI::CreateBuffer<uint4>(1u, BufferUsage::Vram, "Gizmos.Indirect.Arguments");
-        m_gizmos_fixedFunctionAttribs = m_gizmos_shader->GetFixedFunctionAttributes();
+        m_gizmos_fixedFunctionAttribs = m_gizmos_shader->GetFixedFunctionAttributes(0u);
         m_gizmos_fixedFunctionAttribs.rasterization.polygonMode = PolygonMode::Line;
         m_gizmos_fixedFunctionAttribs.rasterization.topology = Topology::LineList;
 

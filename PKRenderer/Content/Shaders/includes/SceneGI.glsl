@@ -116,7 +116,7 @@ float3 GI_Evaluate_Peak_Direction(const GIResolved r) { return SH_ToPeakDirectio
 
 int2 GI_ExpandCheckerboardCoord(uint2 coord, uint offset)
 {
-#if defined(PK_GI_CHECKERBOARD_TRACE)
+#if PK_GI_CHECKERBOARD_TRACE
     coord.x *= 2;
     coord.x += Checkerboard(coord, pk_View.FrameIndex.y + offset);
 #endif
@@ -126,7 +126,7 @@ int2 GI_ExpandCheckerboardCoord(uint2 coord, uint offset)
 int2 GI_CollapseCheckerboardCoord(const float2 fcoord, const uint offset)
 {
     int2 coord = int2(fcoord);
-#if defined(PK_GI_CHECKERBOARD_TRACE)
+#if PK_GI_CHECKERBOARD_TRACE
     float2 ddxy = (fcoord - coord) - 0.5f.xx;
     int am = int(step(ddxy.x, ddxy.y));
     int2 xy = int2(am, 1 - am) * int2(sign(ddxy));

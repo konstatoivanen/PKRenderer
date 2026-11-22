@@ -1,6 +1,9 @@
 
-#pragma pk_material_property float4 _Color
-#pragma pk_material_property float4 _EmissionColor
+struct PKMaterialProperties
+{
+    float4 _Color;
+    float4 _EmissionColor;
+};
 
 #define BxDF_ENABLE_SUBSURFACE
 #define BxDF_ENABLE_CLEARCOAT
@@ -79,7 +82,7 @@ void SURF_FUNCTION_FRAGMENT(float2 uv, inout SurfaceData surf)
     float depth = unlerp_sat(origin_y - 1.0f, origin_y + 5.0f, surf.world_pos.y);
 
     surf.albedo = lerp(float3(0, 0.01f, 0.02f), float3(0.3, 0.6, 1.0f), depth * depth);
-    surf.albedo = lerp(surf.albedo, float3(0.25f, 0.5f, 0.8f), nv); //PK_ACCESS_INSTANCED_PROP(_Color).xyz;
+    surf.albedo = lerp(surf.albedo, float3(0.25f, 0.5f, 0.8f), nv); 
     surf.alpha = 1.0f;
 
     surf.subsurface = 0.8f.xxx * depth;

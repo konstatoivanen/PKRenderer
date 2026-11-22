@@ -125,7 +125,7 @@ namespace PK
         virtual void SetSamplers(NameID name, const SamplerDescriptor* samplers, size_t count) = 0;
         virtual void SetAccelerationStructures(NameID name, RHIAccelerationStructure** structures, size_t count) = 0;
         virtual void SetConstant(NameID name, const void* data, uint32_t size) = 0;
-        virtual void SetKeyword(NameID name, bool value) = 0;
+        virtual void SetDirective(NameID name, int16_t value) = 0;
 
         virtual uint32_t MakeResident(RHITexture* texture) = 0;
         virtual uint32_t MakeResident(RHIBuffer* buffer) = 0;
@@ -245,7 +245,7 @@ namespace PK
         virtual RHIAccelerationStructureRef CreateAccelerationStructure(const char* name) = 0;
         virtual RHIBufferRef CreateBuffer(size_t size, BufferUsage usage, const char* name) = 0;
         virtual RHITextureRef CreateTexture(const TextureDescriptor& descriptor, const char* name) = 0;
-        virtual RHIShaderRef CreateShader(void* base, PKAssets::PKShaderVariant* pVariant, const char* name) = 0;
+        virtual RHIShaderRef CreateShader(void* base, const PKAssets::PKShaderVariant* pVariant, const char* name) = 0;
         virtual RHISwapchainScope CreateSwapchain(const SwapchainDescriptor& descriptor) = 0;
 
         virtual void WaitForIdle() const = 0;

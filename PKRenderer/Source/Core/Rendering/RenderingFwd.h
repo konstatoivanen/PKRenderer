@@ -6,6 +6,7 @@ namespace PK
     // Wrapper types & utilities
     struct TextureAsset;
     struct ShaderAsset;
+    struct ShaderSelector;
     struct Material;
     struct MaterialTarget;
     struct Font;

@@ -207,17 +207,15 @@ namespace PK::App
         DECLARE_HASH(pk_GUI_Vertices)
         DECLARE_HASH(pk_GUI_ScreenTransform)
 
-        DECLARE_HASH(PK_LIGHT_PASS_DIRECTIONAL)
-        DECLARE_HASH(PK_LIGHT_PASS_SPOT)
-        DECLARE_HASH(PK_LIGHT_PASS_POINT)
-
-        DECLARE_HASH(PK_INSTANCING_ENABLED)
+        DECLARE_HASH(PK_LIGHT_TYPE)
+        
+        DECLARE_HASH(PK_META_PASS_FORWARD)
         DECLARE_HASH(PK_META_PASS_GBUFFER)
         DECLARE_HASH(PK_META_PASS_GIVOXELIZE)
 
-        NameID pk_Instancing_Transforms = NameID(PKAssets::PK_SHADER_INSTANCING_TRANSFORMS);
-        NameID pk_Instancing_Indices = NameID(PKAssets::PK_SHADER_INSTANCING_INDICES);
-        NameID pk_Instancing_Properties = NameID(PKAssets::PK_SHADER_INSTANCING_PROPERTIES);
+        DECLARE_HASH(pk_Instancing_Transforms)
+        DECLARE_HASH(pk_Instancing_Indices)
+        DECLARE_HASH(pk_Instancing_Properties)
 
         NameID STAT_GUI = NameID("GUI");
         NameID STAT_POSTFX = NameID("PostProcessing");

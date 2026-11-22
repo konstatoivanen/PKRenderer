@@ -1,7 +1,7 @@
 
-#pragma pk_multi_compile _ PK_GI_SPEC_VIRT_REPROJECT
-#pragma pk_multi_compile _ PK_GI_CHECKERBOARD_TRACE
-#pragma pk_program Compute ReprojectCs
+#pragma pk_program pass_any Compute ReprojectCs
+#pragma pk_multi_compile pass_any PK_GI_SPEC_VIRT_REPROJECT 0 1
+#pragma pk_multi_compile pass_any PK_GI_CHECKERBOARD_TRACE 0 1
 
 #define PK_GI_LOAD_LVL 1
 #define PK_GI_STORE_LVL 0
@@ -22,7 +22,7 @@ float GI_GetAntilag_SubgroupStretch(float2 reproject_coord)
 void ReprojectCs(int2 coord : SV_DispatchThreadID)
 {
 
-#if defined(PK_GI_CHECKERBOARD_TRACE)
+#if PK_GI_CHECKERBOARD_TRACE
     const int2 coord_store = int2
     (
         coord.x / 2 + int(Checkerboard(coord, pk_View.FrameIndex.y) * (pk_View.ScreenSize.x / 2)),
@@ -112,7 +112,7 @@ void ReprojectCs(int2 coord : SV_DispatchThreadID)
             antilag_diff *= lerp(0.1f, 1.0f, saturate(wsum_diff));
             antilag_spec = GI_GetAntilagSpecular(roughness, nv, parallax);
 
-#if defined(PK_GI_SPEC_VIRT_REPROJECT)
+#if PK_GI_SPEC_VIRT_REPROJECT
             [[branch]]
             if (!Test_EPS6(wsum_spec) && !discard_spec)
             {

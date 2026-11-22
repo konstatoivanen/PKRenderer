@@ -1,9 +1,9 @@
 
-#pragma pk_multi_compile _ PK_GI_CHECKERBOARD_TRACE
-#pragma pk_multi_compile _ PK_GI_SSRT_PRETRACE
-#pragma pk_program RayGeneration MainRgs
-#pragma pk_program RayMiss MainRms
-#pragma pk_program RayClosestHit MainRchs
+#pragma pk_program pass_any RayGeneration MainRgs
+#pragma pk_program pass_any RayMiss MainRms
+#pragma pk_program pass_any RayClosestHit MainRchs
+#pragma pk_multi_compile pass_any PK_GI_CHECKERBOARD_TRACE 0 1
+#pragma pk_multi_compile pass_any PK_GI_SSRT_PRETRACE 0 1
 
 #include "includes/GBuffers.glsl"
 #include "includes/SceneGI.glsl"
@@ -18,7 +18,7 @@ struct RayPayload
 
 bool TraceRay_ScreenSpace(const int2 coord, const float3 origin, const float3 direction, inout float hit_t)
 {
-#if defined(PK_GI_SSRT_PRETRACE)
+#if PK_GI_SSRT_PRETRACE
     const float3 view_pos = WorldToViewPos(origin);
     const float3 view_dir = WorldToViewVec(direction);
     const float max_t = 0.05f * view_pos.z;

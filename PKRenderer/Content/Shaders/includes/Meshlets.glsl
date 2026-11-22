@@ -1,9 +1,9 @@
 #pragma once
 
-#pragma pk_program MeshTask MainMeshTask
-#pragma pk_program MeshAssembly MainMeshAssembly
+#pragma pk_program pass_any MeshTask MainMeshTask
+#pragma pk_program pass_any MeshAssembly MainMeshAssembly
 
-#include "Common.glsl"
+#include "Instancing.glsl"
 #include "Encoding.glsl"
 #include "Quaternion.glsl"
 

@@ -48,7 +48,7 @@ namespace PK
 
         void SetShaderBindingTable(ShaderBindingTable* bindingTable);
 
-        void SetShader(const ShaderAsset* shader, int32_t variantIndex = -1);
+        void SetShader(const ShaderAsset* shader, ShaderSelector* pSelector = nullptr);
 
         void SetRenderTarget(const initializer_list<RenderTargetBinding>& targets, bool updateViewPort);
         void SetRenderTarget(const RenderTargetBinding& binding, bool updateViewPort = false);
@@ -56,12 +56,11 @@ namespace PK
 
         void SetVertexStreams(const VertexStreamLayout& layout);
 
-        void Blit(const ShaderAsset* shader, int32_t variantIndex = -1);
-        void Blit(const ShaderAsset* shader, uint32_t instanceCount, uint32_t firstInstance, int32_t variantIndex = -1);
-        void Dispatch(QueueType queue, const ShaderAsset* shader, uint3 dimensions);
+        void Blit(const ShaderAsset* shader, ShaderSelector* pSelector = nullptr);
+        void Blit(const ShaderAsset* shader, uint32_t instanceCount, uint32_t firstInstance, ShaderSelector* pSelector = nullptr);
+        void Dispatch(QueueType queue, const ShaderAsset* shader, uint3 dimensions, ShaderSelector* pSelector = nullptr);
         void Dispatch(QueueType queue, const ShaderAsset* shader, uint32_t variantIndex, uint3 dimensions);
-        void DispatchRays(QueueType queue, const ShaderAsset* shader, uint3 dimensions);
-        void DispatchRays(QueueType queue, const ShaderAsset* shader, uint32_t variantIndex, uint3 dimensions);
+        void DispatchRays(QueueType queue, const ShaderAsset* shader, uint3 dimensions, ShaderSelector* pSelector = nullptr);
 
         void UploadBufferData(QueueType queue, RHIBuffer* buffer, const void* data, size_t offset = 0ull, size_t size = 0ull);
 
@@ -93,8 +92,8 @@ namespace PK
         void SetMesh(const IMesh* mesh);
         void DrawMesh(const IMesh* mesh, int32_t submesh, uint32_t instanceCount, uint32_t firstInstance);
         void DrawMesh(const IMesh* mesh, int32_t submesh);
-        void DrawMesh(const IMesh* mesh, int32_t submesh, const ShaderAsset* shader, int32_t variantIndex);
-        void DrawMesh(const IMesh* mesh, int32_t submesh, const ShaderAsset* shader, uint32_t instanceCount, uint32_t firstInstance, int32_t variantIndex);
+        void DrawMesh(const IMesh* mesh, int32_t submesh, const ShaderAsset* shader, ShaderSelector* pSelector = nullptr);
+        void DrawMesh(const IMesh* mesh, int32_t submesh, const ShaderAsset* shader, uint32_t instanceCount, uint32_t firstInstance, ShaderSelector* pSelector = nullptr);
         void DrawMeshIndirect(const IMesh* mesh, const RHIBuffer* indirectArguments, size_t offset, uint32_t drawCount, uint32_t stride);
 
         void BeginStatScope(NameID name, const float4& color);

@@ -1,8 +1,7 @@
 
-#pragma pk_multi_compile PASS_PREFILTER PASS_DISKBLUR PASS_UPSAMPLE
-#pragma pk_program Compute PrefilterCs PASS_PREFILTER
-#pragma pk_program Compute DiskBlurCs PASS_DISKBLUR
-#pragma pk_program Compute UpsampleCs PASS_UPSAMPLE
+#pragma pk_program PASS_PREFILTER Compute PrefilterCs
+#pragma pk_program PASS_DISKBLUR Compute DiskBlurCs
+#pragma pk_program PASS_UPSAMPLE Compute UpsampleCs
 
 #include "includes/PostFXDepthOfField.glsl"
 #include "includes/Kernels.glsl"

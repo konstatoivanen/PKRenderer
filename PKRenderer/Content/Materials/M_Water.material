@@ -1,6 +1,5 @@
 Material:
     Shader: Content/Shaders/MS_Mat_Surf_Water.pkshader
-    Keywords:
     Properties:
         _Color:
             Type: Float4

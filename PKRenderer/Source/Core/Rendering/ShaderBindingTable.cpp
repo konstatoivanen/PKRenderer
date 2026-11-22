@@ -6,13 +6,18 @@
 
 namespace PK
 {
-    void ShaderBindingTable::Validate(RenderGraphExt graph, QueueType queue, ShaderAsset* shader, int32_t variantIndex)
+    void ShaderBindingTable::Validate(RenderGraphExt graph, QueueType queue, ShaderAsset* shader, ShaderSelector* pSelector)
     {
-        if (variantIndex == -1)
+        ShaderSelector selector{};
+
+        if (pSelector)
         {
-            variantIndex = shader->GetRHIIndex(graph->GetResourceState());
+            selector = *pSelector;
         }
 
+        selector.SetBlock(graph->GetResourceState());
+
+        auto variantIndex = shader->GetRHIIndex(selector);
         auto newHash = shader->GetAssetHash();
 
         if (pipelineHash != newHash || currentVariantIndex != (uint32_t)variantIndex)

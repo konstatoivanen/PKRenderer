@@ -1,8 +1,8 @@
 
-#pragma pk_multi_compile _ PK_GI_CHECKERBOARD_TRACE
-#pragma pk_program RayGeneration MainRgs
-#pragma pk_program RayMiss MainRms
-#pragma pk_program RayClosestHit MainRchs
+#pragma pk_program pass_any RayGeneration MainRgs
+#pragma pk_program pass_any RayMiss MainRms
+#pragma pk_program pass_any RayClosestHit MainRchs
+#pragma pk_multi_compile pass_any PK_GI_CHECKERBOARD_TRACE 0 1
 
 #include "includes/GBuffers.glsl"
 #include "includes/SceneEnv.glsl"

@@ -1,6 +1,6 @@
 
-#pragma pk_program Compute IntegrateCs
-#pragma pk_multi_compile PASS_INTEGRATE PASS_REDUCE_MIP
+#pragma pk_program PASS_INTEGRATE Compute IntegrateCs
+#pragma pk_program PASS_REDUCE_MIP Compute IntegrateCs
 
 #include "includes/Common.glsl"
 #include "includes/ComputeQuadSwap.glsl"
