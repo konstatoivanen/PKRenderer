@@ -67,17 +67,14 @@ namespace PK
                     {
                         case Uniform::Bool: Set(nameId, Serialize::ReadVal<bool>(value)); break;
                         case Uniform::Bool2: Set(nameId, Serialize::ReadVal<bool2>(value)); break;
-                        case Uniform::Bool3: Set(nameId, Serialize::ReadVal<bool3>(value)); break;
                         case Uniform::Bool4: Set(nameId, Serialize::ReadVal<bool4>(value)); break;
 
                         case Uniform::Byte: Set(nameId, Serialize::ReadVal<byte>(value)); break;
                         case Uniform::Byte2: Set(nameId, Serialize::ReadVal<byte2>(value)); break;
-                        case Uniform::Byte3: Set(nameId, Serialize::ReadVal<byte3>(value)); break;
                         case Uniform::Byte4: Set(nameId, Serialize::ReadVal<byte4>(value)); break;
 
                         case Uniform::Sbyte: Set(nameId, Serialize::ReadVal<sbyte>(value)); break;
                         case Uniform::Sbyte2: Set(nameId, Serialize::ReadVal<sbyte2>(value)); break;
-                        case Uniform::Sbyte3: Set(nameId, Serialize::ReadVal<sbyte3>(value)); break;
                         case Uniform::Sbyte4: Set(nameId, Serialize::ReadVal<sbyte4>(value)); break;
 
                         case Uniform::Short: Set(nameId, Serialize::ReadVal<short>(value)); break;

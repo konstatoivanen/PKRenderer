@@ -978,17 +978,14 @@ namespace PK
 
                 case Uniform::Bool: return VK_FORMAT_R8_UINT;
                 case Uniform::Bool2: return VK_FORMAT_R8G8_UINT;
-                case Uniform::Bool3: return VK_FORMAT_R8G8B8_UINT;
                 case Uniform::Bool4: return VK_FORMAT_R8G8B8A8_UINT;
 
                 case Uniform::Byte: return VK_FORMAT_R8_UINT;
                 case Uniform::Byte2: return VK_FORMAT_R8G8_UINT;
-                case Uniform::Byte3: return VK_FORMAT_R8G8B8_UINT;
                 case Uniform::Byte4: return VK_FORMAT_R8G8B8A8_UINT;
 
                 case Uniform::Sbyte: return VK_FORMAT_R8_SINT;
                 case Uniform::Sbyte2: return VK_FORMAT_R8G8_SINT;
-                case Uniform::Sbyte3: return VK_FORMAT_R8G8B8_SINT;
                 case Uniform::Sbyte4: return VK_FORMAT_R8G8B8A8_SINT;
 
                 case Uniform::Short: return VK_FORMAT_R16_SINT;
