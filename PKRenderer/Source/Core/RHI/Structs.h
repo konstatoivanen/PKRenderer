@@ -54,6 +54,33 @@ namespace PK
         RTV
     };
 
+    enum class FilterMode : uint8_t
+    {
+        Point,
+        Bilinear,
+        Trilinear,
+        Bicubic
+    };
+
+    enum class WrapMode : uint8_t
+    {
+        Clamp,
+        Repeat,
+        Mirror,
+        MirrorOnce,
+        Border
+    };
+
+    enum class BorderColor : uint8_t
+    {
+        FloatClear,
+        IntClear,
+        FloatBlack,
+        IntBlack,
+        FloatWhite,
+        IntWhite
+    };
+
     enum class PolygonMode : uint8_t
     {
         Fill,
