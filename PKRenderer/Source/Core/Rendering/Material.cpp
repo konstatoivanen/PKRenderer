@@ -29,7 +29,7 @@ namespace PK
 
         auto shaderPathProp = material.find_child("Shader");
         auto shaderShadowPathProp = material.find_child("ShaderShadow");
-        auto keywords = material.find_child("Keywords");
+        auto directives = material.find_child("Directives");
         auto properties = material.find_child("Properties");
 
         PK_FATAL_ASSERT(shaderPathProp.readable(), "Material (%s) doesn't define a shader.", filepath);
@@ -43,11 +43,17 @@ namespace PK
 
         ReservePropertyBuffer();
 
-        if (keywords.readable())
+        // @TODO this doesn't actually work as the directive isn't reserved in the block.
+        // We should instead store either a shaderselector or just a fixed list of keyword values.
+        // They could then be used to key the material shader in batching so that we could actually support these.
+        // Atm they do nothing.
+        if (directives.readable())
         {
-            for (auto keyword : keywords.children())
+            for (auto directive : directives.children())
             {
-                Set<bool>(NameID(Serialize::ReadVal<FixedString32>(keyword)), true);
+                auto nameId = NameID(Serialize::ReadVal<FixedString32>(directive));
+                auto value = Serialize::ReadVal<int16_t>(directive);
+                Set<int16_t>(nameId, value);
             }
         }
 
@@ -178,7 +184,7 @@ namespace PK
 
         if (!m_shaderLayout)
         {
-            // @TODO Pad hard coded name here. should let application decide.
+            // @TODO Bad hard coded name here. should let application decide.
             m_shaderLayout = m_shader->GetStructLayout("PKMaterialProperties");
             PK_FATAL_ASSERT(m_shaderLayout, "Material shader (%s) doesn't export material properties.", m_shader->GetFileName());
         }

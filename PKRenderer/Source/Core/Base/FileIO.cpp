@@ -28,7 +28,6 @@ namespace PK::FileIO
 
     void FindFiles(void* ctx, const char* directory, const char* pattern, bool recursive, void (*onFile)(void*, const char*))
     {
-        // @TODO provide non platform header depndent alternative
         return Platform::FindFiles(ctx, directory, pattern, recursive, onFile);
     }
 

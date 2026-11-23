@@ -2,8 +2,6 @@
 #ifndef PK_UTILITIES
 #define PK_UTILITIES
 
-#pragma pk_log_verbose
-
 float pow2(float x) { return x * x; }
 float pow3(float x) { return x * x * x; }
 float pow4(float x) { return x * x * x * x; }

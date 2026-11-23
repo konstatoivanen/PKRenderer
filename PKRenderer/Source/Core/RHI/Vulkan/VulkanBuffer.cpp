@@ -76,8 +76,6 @@ namespace PK
 
     VulkanBuffer::~VulkanBuffer()
     {
-        // @TODO LAST SUBMIT FENCE IS NOT SAFE TO USE WITH GRAPH BUILDER
-        // there might be queued resource access that doesn't actually match with whatever command buffer this was used on after delete.
         auto fence = m_driver->graph->GetFenceRef();
 
         m_driver->disposer->Dispose(m_driver->device, m_buffer, [](void* c, void* v)

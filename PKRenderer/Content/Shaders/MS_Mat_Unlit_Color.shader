@@ -5,10 +5,9 @@
 #pragma pk_cull PK_META_PASS_FORWARD Back
 
 #pragma pk_program PK_META_PASS_GBUFFER Fragment GBufferFs
-#pragma pk_ztest PK_META_PASS_GBUFFER GreaterEqual
-#pragma pk_zwrite PK_META_PASS_GBUFFER True
+#pragma pk_ztest PK_META_PASS_GBUFFER Equal
+#pragma pk_zwrite PK_META_PASS_GBUFFER False
 #pragma pk_cull PK_META_PASS_GBUFFER Back
-#pragma pk_color_mask PK_META_PASS_GBUFFER RGBA
 
 #pragma pk_program PK_META_PASS_GIVOXELIZE Fragment GIVoxelizeFs
 #pragma pk_ztest PK_META_PASS_GIVOXELIZE Off

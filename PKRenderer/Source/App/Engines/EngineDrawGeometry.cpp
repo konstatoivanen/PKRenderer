@@ -58,9 +58,14 @@ namespace PK::App
             return;
             case RenderPipelineEvent::Depth:
             {
+                FixedFunctionShaderAttributes depthAttributes{};
+                depthAttributes.depthStencil.depthWriteEnable = true;
+                depthAttributes.depthStencil.depthCompareOp = Comparison::GreaterEqual;
+                depthAttributes.rasterization.cullMode = CullMode::Back;
+
                 ShaderSelector selector{};
                 selector.SetPass(HashCache::Get()->PK_META_PASS_GBUFFER);
-                renderEvent->context->batcher->RenderGroup(renderEvent->graph, view->primaryPassGroup, &selector);
+                renderEvent->context->batcher->RenderGroup(renderEvent->graph, view->primaryPassGroup, &selector, &depthAttributes);
             }
             return;
             case RenderPipelineEvent::GBuffer:

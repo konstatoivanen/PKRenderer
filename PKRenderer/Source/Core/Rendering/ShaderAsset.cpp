@@ -213,14 +213,14 @@ namespace PK
     uint32_t ShaderAsset::GetPassIndex(NameID pass) const
     {
         auto index = 0u;
-        PK_DEBUG_WARNING_ASSERT(TryGetPassIndex(pass, index), "Shader '%s' does not support pass '%s'!", GetFileName(), pass.c_str());
+        PK_WARNING_ASSERT(TryGetPassIndex(pass, index), "Shader '%s' does not support pass '%s'!", GetFileName(), pass.c_str());
         return index;
     }
 
     uint32_t ShaderAsset::GetRHIIndex(const ShaderSelector& selector) const
     {
         auto index = 0u;
-        PK_DEBUG_WARNING_ASSERT(TryGetRHIIndex(selector, index), "Shader '%s' failed to resolve pass '%s'!", GetFileName(), selector.pass.c_str());
+        PK_WARNING_ASSERT(TryGetRHIIndex(selector, index), "Shader '%s' failed to resolve pass '%s'!", GetFileName(), selector.pass.c_str());
         return index;
     }
 

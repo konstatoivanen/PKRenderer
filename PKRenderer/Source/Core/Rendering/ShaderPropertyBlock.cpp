@@ -47,17 +47,13 @@ namespace PK
         for (auto i = 0u; i < GetCount(); ++i)
         {
             auto& element = (*this)[i];
+            auto alignment = RHIEnumConvert::ScalarSize(element.format);
+            maxAlignment = math::max(alignment, maxAlignment);
 
-            if (element.format != Uniform::Keyword)
-            {
-                auto alignment = RHIEnumConvert::ScalarSize(element.format);
-                maxAlignment = math::max(alignment, maxAlignment);
-
-                m_stride = math::align(m_stride, (uint16_t)alignment);
-                element.offset = m_stride;
-                element.offsetHandle = 0u;
-                m_stride += element.GetSize();
-            }
+            m_stride = math::align(m_stride, (uint16_t)alignment);
+            element.offset = m_stride;
+            element.offsetHandle = 0u;
+            m_stride += element.GetSize();
         }
 
         // In scalar block layout, struct alignment is the largest scalar alignment of its members.
@@ -65,21 +61,8 @@ namespace PK
         m_hash = Hash::FNV1a(m_values, GetCount() * sizeof(ShaderProperty));
 
         // Material binding specific layout info.
-        auto keywordsStride = m_stridePadded;
-
-        for (auto i = 0u; i < GetCount(); ++i)
-        {
-            auto& element = (*this)[i];
-
-            if (element.format == Uniform::Keyword)
-            {
-                keywordsStride = math::align(keywordsStride, (uint16_t)1u);
-                element.offset = keywordsStride;
-                keywordsStride += 1ull;
-            }
-        }
-
-        m_strideMaterial = keywordsStride;
+        // Materials need to store resource references separately so they're kept alive. this reserves
+        m_strideMaterial = m_stridePadded;
 
         for (auto i = 0u; i < GetCount(); ++i)
         {

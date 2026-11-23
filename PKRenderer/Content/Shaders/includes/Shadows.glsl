@@ -37,7 +37,7 @@ half2 Shadow_GatherMax(const uint index, const float2 uv, const float z)
     const float4 depths = pk_ShadowmapAtlas.GatherRed(pk_SamplerBilinearClamped, float3(uv, index));
     const half delta_depth = half(z - max(max(max(depths.x, depths.y), depths.z), depths.w));
     const half shadow_fade = -delta_depth * SHADOW_HARD_EDGE_FADE_FACTOR + 1.0hf;
-    return half2(delta_depth, 1.0f) * step(shadow_fade, 0.0hf);
+    return half2(delta_depth, 1.0hf) * step(shadow_fade, 0.0hf);
 }
 
 half ShadowTest_PCF2x2(const uint index, const float2 uv, const float z) 

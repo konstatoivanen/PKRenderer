@@ -11,11 +11,31 @@
 
 namespace PK::App
 {
+    struct PKDrawInfo
+    {
+        uint16_t material;
+        uint16_t uniformScale;
+        uint32_t transform;
+        uint32_t submesh;
+        uint32_t userdata;
+    };
+
+    static PKDrawInfo PackPKDrawInfo(uint16_t material, float uniformScale, uint32_t transform, uint32_t submesh, uint32_t userdata)
+    {
+        PKDrawInfo info;
+        info.material = material;
+        info.uniformScale = math::f32tof16(uniformScale);
+        info.transform = transform;
+        info.submesh = submesh;
+        info.userdata = userdata;
+        return info;
+    }
+
     BatcherMeshStatic::BatcherMeshStatic() : m_transforms(1024u, 3u)
     {
         PK_LOG_VERBOSE_FUNC();
         m_matrices = RHI::CreateBuffer<float3x4>(1024ull, BufferUsage::Vram, "Batching.Matrices");
-        m_indices = RHI::CreateBuffer<PKAssets::PKDrawInfo>(1024ull, BufferUsage::Vram, "Batching.DrawInfos");
+        m_indices = RHI::CreateBuffer<PKDrawInfo>(1024ull, BufferUsage::Vram, "Batching.DrawInfos");
         m_properties = RHI::CreateBuffer(16384ull, BufferUsage::Vram, "Batching.MaterialProperties");
         m_tasklets = RHI::CreateBuffer<uint2>(4096u, BufferUsage::Vram, "Batching.Meshlet.Tasklets");
     }
@@ -98,11 +118,11 @@ namespace PK::App
     {
         m_resolvedGroups = m_drawArena.Allocate<PassGroup>(m_groupIndex);
 
-        RHI::ValidateBuffer<PKAssets::PKDrawInfo>(m_indices, math::max(1024u, m_drawInfoCount));
+        RHI::ValidateBuffer<PKDrawInfo>(m_indices, math::max(1024u, m_drawInfoCount));
         RHI::ValidateBuffer<uint2>(m_tasklets, m_taskletCount);
 
         auto taskletView = graph.BeginBufferWrite<uint2>(m_tasklets.get(), 0u, m_taskletCount);
-        auto indexView = graph.BeginBufferWrite<PKAssets::PKDrawInfo>(m_indices.get(), 0u, m_drawInfoCount);
+        auto indexView = graph.BeginBufferWrite<PKDrawInfo>(m_indices.get(), 0u, m_drawInfoCount);
         const auto* lastInfo = &m_drawInfos[0];
         auto passDrawCalls = m_drawArena.GetHead<DrawCall>();
 
@@ -135,7 +155,7 @@ namespace PK::App
                 const auto& submesh = m_meshAllocator.GetSubmesh(info->submesh);
                 const auto taskCount = (submesh.meshletCount + PK_RHI_MAX_MESHLETS_PER_TASK - 1u) / PK_RHI_MAX_MESHLETS_PER_TASK;
 
-                indexView[i] = PKAssets::PackPKDrawInfo
+                indexView[i] = PackPKDrawInfo
                 (
                     (uint16_t)m_shaders[info->shader].materialFirstIndex + info->material,
                     m_transforms[info->transform]->minUniformScale,
@@ -228,7 +248,10 @@ namespace PK::App
         m_drawInfoCount++;
     }
 
-    void BatcherMeshStatic::RenderGroup(RenderGraphExt graph, uint32_t group, ShaderSelector* pSelector)
+    void BatcherMeshStatic::RenderGroup(RenderGraphExt graph, 
+        uint32_t group, 
+        ShaderSelector* pSelector,
+        FixedFunctionShaderAttributes* overrideAttributes)
     {
         if (group < m_groupCount)
         {
@@ -261,7 +284,7 @@ namespace PK::App
 
                     auto pVariant = shader->GetRHI((uint32_t)shaderIndex);
                     auto& attributes = shader->GetFixedFunctionAttributes(selector.pass);
-                    graph.SetFixedStateAttributes(&attributes);
+                    graph.SetFixedStateAttributes(overrideAttributes ? overrideAttributes : &attributes);
                     graph->SetShader(pVariant);
                     graph->DrawMeshTasks({ (uint32_t)dc.indices.count, 1u, 1u });
                 }
