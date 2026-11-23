@@ -10,6 +10,9 @@ The visual target is to get as close as possible to path-traced reference lighti
 The performance target is to stay at a stable 6.94ms/144hz framerate at 1080p on a RTX 2080 TI.
 However, this is ultimately a hobby project & thus likely to remain perpetually a work in progress.
 
+> **Warning**
+> NVIDIA 621.xx drivers have a bug that causes 4x4 col major matrices to load incorrectly. Use beta driver 597.33+ instead.
+
 <div align="center">
   
 ## Previews
